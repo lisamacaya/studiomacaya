@@ -173,22 +173,6 @@ main {
   position: relative;
 }
 
-.hero {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: calc(var(--header-h) + var(--banner-h) + 2rem) var(--pad) 5rem;
-}
-
-.hero-logo {
-  width: min(34rem, 88vw);
-  height: auto;
-  margin-bottom: 2.5rem;
-}
-
 /*
  * Scroll reveals
  * Each [data-reveal] block hides its direct children until it enters the
@@ -215,41 +199,6 @@ main {
   transform: none;
 }
 
-/* The hero logo arrives slower and settles in from a slight enlargement. */
-.do-anim .hero > .hero-logo {
-  transform: scale(1.06);
-  transition-duration: var(--dur-reveal-slow);
-}
-
-.do-anim .hero.is-visible > .hero-logo {
-  transform: none;
-}
-
-/* Material photos come in as a slow settle rather than a rise. */
-.do-anim .materials > figure {
-  opacity: 1;
-  transform: none;
-  transition: none;
-}
-
-.do-anim .materials > figure img {
-  opacity: 0;
-  transform: scale(1.1);
-  transition:
-    opacity var(--dur-reveal) var(--ease),
-    transform var(--dur-reveal-slow) var(--ease),
-    scale var(--dur-slow) var(--ease);
-  transition-delay:
-    calc(var(--stagger) * var(--i, 0)),
-    calc(var(--stagger) * var(--i, 0)),
-    0s;
-}
-
-.do-anim .materials.is-visible > figure img {
-  opacity: 1;
-  transform: none;
-}
-
 .eyebrow {
   font-size: 0.72rem;
   font-weight: 500;
@@ -259,10 +208,6 @@ main {
   margin-bottom: 1rem;
 }
 
-.hero h1,
-.split h2,
-.manifesto h2,
-.studio h2,
 .contact h2 {
   font-size: clamp(1.85rem, 5vw, 3.4rem);
   line-height: 1.15;
@@ -270,80 +215,6 @@ main {
   text-transform: none;
   font-style: italic;
   font-weight: 300;
-}
-
-.lede {
-  margin-top: 1.15rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.materials {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  min-height: 42vh;
-}
-
-.materials figure {
-  margin: 0;
-  position: relative;
-  overflow: hidden;
-}
-
-.materials img {
-  width: 100%;
-  height: 100%;
-  min-height: 18rem;
-  object-fit: cover;
-  /* `scale` is separate from `transform`, so hover never fights the reveal. */
-  scale: 1;
-  transition: scale var(--dur-slow) var(--ease);
-}
-
-.materials figcaption {
-  position: absolute;
-  left: 1rem;
-  bottom: 1rem;
-  font-size: 0.68rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--cream);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
-  transition: translate var(--dur) var(--ease);
-}
-
-@media (hover: hover) {
-  .materials figure:hover img {
-    scale: 1.04;
-  }
-
-  .materials figure:hover figcaption {
-    translate: 0 -0.25rem;
-  }
-}
-
-.split,
-.studio,
-.contact,
-.manifesto,
-.pillars {
-  padding: 5.5rem var(--pad);
-}
-
-.split,
-.studio,
-.contact {
-  max-width: calc(var(--measure) + var(--pad) * 2);
-  margin: 0 auto;
-}
-
-.split-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 3rem 4rem;
-  align-items: start;
 }
 
 .prose {
@@ -354,30 +225,6 @@ main {
 
 .prose p {
   color: var(--text);
-}
-
-.pillars {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2.5rem;
-  max-width: calc(var(--measure) + var(--pad) * 2);
-  margin: 0 auto;
-  padding-top: 0;
-}
-
-.pillars article {
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-}
-
-.pillars h3 {
-  font-size: 0.82rem;
-  margin-bottom: 0.85rem;
-}
-
-.pillars p {
-  font-size: 0.98rem;
-  color: var(--muted);
 }
 
 /*
@@ -665,46 +512,6 @@ main {
   transform: none;
 }
 
-.manifesto {
-  background: var(--moss);
-  color: var(--cream);
-}
-
-.manifesto .eyebrow {
-  color: color-mix(in srgb, var(--cream) 70%, var(--moss));
-}
-
-.manifesto h2,
-.manifesto .prose p {
-  color: var(--cream);
-}
-
-.manifesto-copy {
-  margin-top: 2.25rem;
-  max-width: 40rem;
-}
-
-.studio h2 {
-  max-width: 22ch;
-  margin-bottom: 1.75rem;
-}
-
-.values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.75rem;
-  margin: 2.75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.values li {
-  font-size: 0.72rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--moss);
-}
-
 /*
  * About Lisa
  * Portrait on the left, voice on the right. The portrait drifts a few
@@ -741,32 +548,17 @@ main {
   font-size: clamp(1.85rem, 5vw, 3.4rem);
   line-height: 1.15;
   letter-spacing: 0.14em;
+  text-wrap: balance;
   text-transform: none;
   font-style: italic;
   font-weight: 300;
   margin-bottom: 1.75rem;
 }
 
-.about-quote {
-  margin: 2.25rem 0 0;
-  padding-left: 1.5rem;
-  border-left: 1px solid var(--line);
-  max-width: 30rem;
-}
-
-.about-quote p {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 300;
-  font-size: 1.45rem;
-  line-height: 1.45;
-  letter-spacing: 0.04em;
-  color: var(--moss);
-}
-
 .about-meta {
   margin-top: 2.25rem;
   font-family: var(--serif);
+  font-style: italic;
   font-size: 1.25rem;
   letter-spacing: 0.08em;
   color: var(--moss);
@@ -776,6 +568,7 @@ main {
   display: block;
   margin-top: 0.3rem;
   font-family: var(--sans);
+  font-style: normal;
   font-size: 0.72rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -868,7 +661,6 @@ main {
 .do-anim .about .about-body > :nth-child(3) { --i: 2; }
 .do-anim .about .about-body > :nth-child(4) { --i: 3; }
 .do-anim .about .about-body > :nth-child(5) { --i: 4; }
-.do-anim .about .about-body > :nth-child(6) { --i: 5; }
 
 .do-anim .about.is-visible .about-body > * {
   opacity: 1;
@@ -876,11 +668,20 @@ main {
 }
 
 .contact {
+  max-width: calc(var(--measure) + var(--pad) * 2);
+  margin: 0 auto;
+  padding: 5.5rem var(--pad);
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
   gap: 3rem;
   align-items: start;
   border-top: 1px solid var(--line);
+}
+
+.contact-intro {
+  margin-top: 1.5rem;
+  max-width: 34rem;
+  text-wrap: pretty;
 }
 
 .contact-lead {
@@ -1021,18 +822,6 @@ main {
 }
 
 @media (max-width: 900px) {
-  .materials {
-    grid-template-columns: 1fr 1fr;
-    min-height: 0;
-  }
-
-  .materials img {
-    min-height: 12rem;
-    max-height: 14rem;
-  }
-
-  .split-grid,
-  .pillars,
   .contact {
     grid-template-columns: 1fr;
     gap: 1.75rem;
@@ -1045,11 +834,6 @@ main {
 
   .about-portrait {
     max-width: 26rem;
-  }
-
-  .hero {
-    min-height: auto;
-    padding-top: calc(var(--header-h) + var(--banner-h) + 2.5rem);
   }
 
   .portfolio {
@@ -1100,11 +884,6 @@ main {
     font-size: 0.7rem;
   }
 
-  .materials img {
-    min-height: 8.5rem;
-    max-height: 10rem;
-  }
-
   .portfolio {
     /* Landscape cards take ~90% of the width so the next card peeks in. */
     --item-h: min(14rem, calc((100vw - 2 * var(--edge)) * 0.75 * 0.9));
@@ -1115,10 +894,5 @@ main {
   .portfolio-arrow {
     width: 2.4rem;
     height: 2.4rem;
-  }
-
-  .materials figcaption {
-    left: 0.7rem;
-    bottom: 0.7rem;
   }
 }

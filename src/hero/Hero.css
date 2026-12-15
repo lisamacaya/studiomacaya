@@ -1,0 +1,293 @@
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Opening progress (0 → 1) for the arch's first appearance. */
+@property --open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+.hero-mark {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: var(--moss);
+}
+
+.hero-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding: 0 0.08em 0.28em;
+  margin: 0 -0.08em -0.28em;
+}
+
+.hero-word + .hero-word {
+  margin-left: 0.21em;
+}
+
+.hero-word > span {
+  display: inline-block;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-word {
+  from {
+    transform: translateY(120%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.do-anim .hero-location {
+  animation: hero-rise var(--dur-reveal) var(--ease) var(--t0) both;
+}
+
+.do-anim .hero-word > span {
+  animation: hero-word 1.1s var(--ease) calc(var(--t0) + 0.15s + var(--i) * 0.09s) both;
+}
+
+.do-anim .hero-links {
+  animation: hero-rise var(--dur-reveal) var(--ease) calc(var(--t0) + 1s) both;
+}
+
+.do-anim .hero-links:focus-within {
+  animation-delay: 0s;
+  animation-duration: 0s;
+}
+
+.do-anim .hero-mark {
+  animation: hero-fade var(--dur-reveal-slow) var(--ease) both;
+}
+
+.hero {
+  position: relative;
+  --t0: 0.85s;
+  --arch-gap: clamp(1rem, 3.4svh, 2.5rem);
+  --p: 0;
+  --over-photo: clamp(0, (var(--p) - 0.04) * 10000, 1);
+  --open: 1;
+  /* Starting insets of the arch inside the stage, measured from the
+     placeholder by the component (px). Until then, nothing shows. */
+  --top0: 0px;
+  --bottom0: 0px;
+  --side0: 50vw;
+  min-height: 100svh;
+}
+
+/* Extra height is the scroll distance over which the arch widens. */
+.do-anim .hero {
+  min-height: 200svh;
+}
+
+.hero-sentinel {
+  position: absolute;
+  top: 45svh;
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.hero-stage {
+  position: sticky;
+  /* Let the links scroll into view before pinning a tall composition. */
+  top: min(0px, 100svh - var(--stage-height, 100svh));
+  min-height: 100svh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: calc(var(--header-h) + var(--banner-h) + 0.5rem) var(--pad) clamp(1rem, 4svh, 3rem);
+}
+
+/* Where the arch sits at rest; the photograph is clipped to this box. */
+.hero-window {
+  width: min(21rem, 42svh, 68vw);
+  flex: 1 0 9rem;
+  max-height: 26rem;
+  margin-bottom: var(--arch-gap);
+}
+
+/* The photograph expands to fill the stage as --p rises. */
+.hero-figure {
+  position: absolute;
+  top: calc(var(--top0) * (1 - var(--p)));
+  right: calc(var(--side0) * (1 - var(--p)));
+  bottom: calc(var(--bottom0) * (1 - var(--p)));
+  left: calc(var(--side0) * (1 - var(--p)));
+  margin: 0;
+  overflow: hidden;
+  background: var(--moss-light);
+  /* Arched top that squares off as the box fills the viewport. */
+  --r: calc(999px * (1 - var(--p)));
+  /* While opening, the sides start as a sliver at the centre line. */
+  --gap: calc(49.6% * (1 - var(--open)));
+  clip-path: inset(0 var(--gap) 0 var(--gap) round var(--r) var(--r) 0 0);
+}
+
+.hero-figure img {
+  width: 100%;
+  height: 112%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  display: block;
+  /* Settles and comes into focus as the arch opens. */
+  scale: calc(1 + 0.14 * (1 - var(--open)));
+  filter: blur(calc(12px * (1 - var(--open))));
+}
+
+/* Shade the whole text area as the arch widens across it. */
+.hero-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--over-photo);
+  transition: opacity 0.4s var(--ease);
+  background: linear-gradient(to top, #22260eee, #242512c9 47%, transparent 80%);
+}
+
+.hero-logo {
+  position: relative;
+  z-index: 1;
+  width: min(16rem, 33svh, 60vw);
+  margin-bottom: var(--arch-gap);
+  opacity: clamp(0, 1 - var(--p) * 5, 1);
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  --ink: calc(var(--over-photo) * 100%);
+  color: color-mix(in srgb, var(--cream) var(--ink), var(--moss));
+  transition: color 0.4s var(--ease);
+}
+
+.hero-location {
+  font-size: clamp(0.62rem, 1vw, 0.74rem);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.hero-copy h1 {
+  margin: clamp(0.55rem, 1.6svh, 1rem) auto 0;
+  max-width: 12em;
+  font-size: clamp(1.8rem, min(5.5vw, 6.8svh), 3.4rem);
+  line-height: 1.06;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.055em;
+  text-transform: none;
+  text-wrap: balance;
+  color: inherit;
+}
+
+.hero-links {
+  margin-top: clamp(0.6rem, 1.7svh, 1.25rem);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.hero-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.5em;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+  transition: text-underline-offset var(--dur-fast) var(--ease);
+}
+
+.hero-links a:hover,
+.hero-links a:focus-visible {
+  text-underline-offset: 0.25em;
+  text-decoration-color: currentColor;
+}
+
+.hero-links a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+.do-anim .hero-figure {
+  animation: hero-open 2s var(--ease) 0.3s both;
+}
+
+@keyframes hero-open {
+  from {
+    --open: 0;
+  }
+  to {
+    --open: 1;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .do-anim .hero {
+    animation: hero-progress linear both;
+    animation-timeline: scroll(root);
+    /* Keep in step with PORTAL_DISTANCE_VH in Hero.tsx. */
+    animation-range: 0 90vh;
+  }
+}
+
+@keyframes hero-progress {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-location {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(1.62rem, 8.3vw, 2.3rem);
+    letter-spacing: 0.025em;
+  }
+
+  .hero-links a {
+    font-size: 0.75rem;
+    letter-spacing: 0.025em;
+  }
+}

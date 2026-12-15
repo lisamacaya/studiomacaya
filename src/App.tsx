@@ -8,20 +8,12 @@ import {
 } from 'react'
 import { isDev } from './env'
 import { projects, pad2 } from './projects'
-import { getHeroVariant, heroGallery, heroTheme } from './hero-options/variants'
 import './App.css'
-/* After App.css on purpose: the option styles override the base hero. */
-import { HeroOption, HeroSwitcher } from './hero-options/HeroOptions'
-import { ArchGallery } from './hero-options/ArchGallery'
-
-/* Hero explorations, chosen with `?hero=N` in the URL (see hero-options/). */
-const heroVariant = getHeroVariant()
-const galleryVariant = heroVariant ? heroGallery(heroVariant) : null
+import { Hero } from './hero/Hero'
 
 const navItems = [
-  { id: 'approach', label: 'Approach' },
   { id: 'work', label: 'Work' },
-  { id: 'studio', label: 'Studio' },
+  { id: 'lisa', label: 'Lisa' },
   { id: 'contact', label: 'Contact' },
 ] as const
 
@@ -56,8 +48,7 @@ function useInView<T extends Element>(rootMargin = '0px') {
 /**
  * Reveals every `[data-reveal]` block as it scrolls into view. When
  * `resetWhen` becomes true (the page is back at the top), blocks are hidden
- * again so they replay on the next scroll down. Blocks marked
- * `data-reveal="once"` (the hero, which is on screen at the top) are exempt.
+ * again so they replay on the next scroll down.
  */
 function useScrollReveal(resetWhen: boolean) {
   const ioRef = useRef<IntersectionObserver | null>(null)
@@ -115,9 +106,7 @@ function useScrollReveal(resetWhen: boolean) {
   useEffect(() => {
     const io = ioRef.current
     if (!resetWhen || !io) return
-    const revealed = document.querySelectorAll<HTMLElement>(
-      '[data-reveal].is-visible:not([data-reveal="once"])',
-    )
+    const revealed = document.querySelectorAll<HTMLElement>('[data-reveal].is-visible')
     for (const block of revealed) {
       block.classList.remove('is-visible')
       io.observe(block)
@@ -156,13 +145,6 @@ function useActiveSection(ids: readonly string[]) {
 
   return active
 }
-
-const materials = [
-  { src: '/textures/stone.jpg', alt: 'River stones in charcoal and slate', label: 'Stone' },
-  { src: '/textures/clay.jpg', alt: 'Layered sedimentary clay and earth', label: 'Clay' },
-  { src: '/textures/bark.jpg', alt: 'Peeling bark in cream and taupe', label: 'Bark' },
-  { src: '/textures/moss.jpg', alt: 'Moss growing on a tree trunk', label: 'Moss' },
-] as const
 
 /**
  * Horizontal project gallery. Native scrolling with snap points, so touch,
@@ -431,7 +413,7 @@ function App() {
   const [sentinelRef, atTop] = useInView<HTMLDivElement>()
   useScrollReveal(atTop)
   // Treat the hero logo as gone once it slides under the header itself.
-  const [heroLogoRef, heroLogoInView] = useInView<HTMLElement>('-72px 0px 0px 0px')
+  const [heroLogoRef, heroLogoInView] = useInView<HTMLDivElement>('-72px 0px 0px 0px')
   const activeSection = useActiveSection(navIds)
 
   const headerClass = [
@@ -442,16 +424,8 @@ function App() {
     .filter(Boolean)
     .join(' ')
 
-  const pageClass = [
-    'page',
-    isDev && 'page--dev',
-    heroVariant && `ho-theme-${heroTheme(heroVariant)}`,
-  ]
-    .filter(Boolean)
-    .join(' ')
-
   return (
-    <div className={pageClass}>
+    <div className={isDev ? 'page page--dev' : 'page'}>
       {isDev && (
         <div className="env-banner" role="status">
           Dev environment
@@ -476,113 +450,9 @@ function App() {
       <main id="top">
         <div ref={sentinelRef} className="scroll-sentinel" aria-hidden="true" />
 
-        {heroVariant ? (
-          <HeroOption variant={heroVariant} logoRef={heroLogoRef} />
-        ) : (
-          <section className="hero" aria-labelledby="hero-title" data-reveal="once">
-            <img
-              ref={(el) => {
-                heroLogoRef.current = el
-              }}
-              className="hero-logo"
-              src="/logos/logo-principal-musgo.svg"
-              alt="Studio Macaya"
-            />
-            <p className="eyebrow">Interior design</p>
-            <h1 id="hero-title">Spaces that feel.</h1>
-            <p className="lede">Material. Vision. Intention.</p>
-          </section>
-        )}
+        <Hero logoRef={heroLogoRef} />
 
-        <section className="materials" aria-label="Materials" data-reveal>
-          {materials.map((item) => (
-            <figure key={item.label}>
-              <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
-              <figcaption>{item.label}</figcaption>
-            </figure>
-          ))}
-        </section>
-
-        <section className="split" id="approach" data-reveal>
-          <p className="eyebrow">Creative concept</p>
-          <div className="split-grid">
-            <h2>Timeless, harmonious spaces.</h2>
-            <div className="prose">
-              <p>
-                Studio Macaya listens, understands, and projects livable rooms for
-                each client. We do not follow trends, ostentatious luxury, or
-                spaces made only to impress.
-              </p>
-              <p>
-                We look for authenticity: the kind a person can recognize as
-                their own, and feel at ease inside.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="pillars" aria-label="Practice" data-reveal>
-          <article>
-            <h3>Matter</h3>
-            <p>Natural materials chosen with care, so a room has weight, warmth, and honesty.</p>
-          </article>
-          <article>
-            <h3>Design</h3>
-            <p>An honest, intuitive process, from a single room to a complete remodel.</p>
-          </article>
-          <article>
-            <h3>Form</h3>
-            <p>Every detail decided with intention, so the space works as well as it looks.</p>
-          </article>
-        </section>
-
-        {galleryVariant === 'arch' ? <ArchGallery /> : <Portfolio />}
-
-        <section className="manifesto" aria-labelledby="manifesto-title" data-reveal>
-          <p className="eyebrow">Brand manifesto</p>
-          <h2 id="manifesto-title">Spaces that are felt.</h2>
-          <div className="prose manifesto-copy">
-            <p>
-              From a single room to a complete project, Studio Macaya works with
-              clairvoyance: the gift of seeing what a space can become before
-              anyone else imagines it.
-            </p>
-            <p>
-              We do not follow trends or templates. We see beyond what is there
-              and design toward what should exist: environments where life can
-              flourish with intention and harmony.
-            </p>
-            <p>
-              The work is for people who sense their space could be better, and
-              do not yet know how. Macaya arrives with the clarity of someone
-              who has already seen the finished room.
-            </p>
-          </div>
-        </section>
-
-        <section className="studio" id="studio" data-reveal>
-          <p className="eyebrow">The studio</p>
-          <h2>An authenticity that cannot be manufactured.</h2>
-          <div className="prose">
-            <p>
-              Macaya is an interior design studio that transforms the energy of
-              a space. Rooms should not only look right. They should feel
-              right. Natural materials. Intentional decisions. A style clients
-              recognize before they can name it.
-            </p>
-            <p>
-              The person we work with knows what they love when they see it,
-              and needs a partner to bring it into the room. They choose by
-              affinity and trust, not by spectacle.
-            </p>
-          </div>
-          <ul className="values">
-            <li>Authentic</li>
-            <li>Intentional</li>
-            <li>Natural</li>
-            <li>Timeless</li>
-          </ul>
-        </section>
+        <Portfolio />
 
         <section className="about" id="lisa" aria-labelledby="about-title" data-reveal>
           <figure className="about-portrait">
@@ -595,33 +465,23 @@ function App() {
           </figure>
           <div className="about-body">
             <p className="eyebrow">Lisa Macaya</p>
-            <h2 id="about-title">The one who sees it first.</h2>
+            <h2 id="about-title">What a photograph can't tell you.</h2>
             <div className="prose">
               <p>
-                Studio Macaya is Lisa. Every project, from a single room to a
-                full remodel, passes through her hands and her eye. There is no
-                team to be handed off to: the person you meet on the first
-                visit is the person who chooses the last detail.
+                The weight of a brass handle in your hand. The coolness of stone
+                under bare feet. The way light moves through a room. The way a
+                wooden table softens at the edges after years of use. Even the
+                sound of a room when you walk into it.
               </p>
               <p>
-                She listens more than she talks. She wants to know how you
-                make coffee in the morning, where the light lands at four, and
-                which corner you avoid without knowing why. Then she does the
-                thing clients find hardest to explain: she sees the finished
-                room, clearly, before anything has moved.
+                I believe materials have a soul. Wood, stone, clay, metal. Each has
+                its own character, and each becomes more interesting with age.
               </p>
               <p>
-                Her taste leans toward what lasts. Stone, clay, wood, linen.
-                Colors that come from the ground. Rooms that grow better with
-                age instead of dating themselves.
+                These are the things that make a space feel right, even when you
+                can't quite explain why.
               </p>
             </div>
-            <blockquote className="about-quote">
-              <p>
-                A room already knows what it wants to be. My work is to listen
-                to it, and to you.
-              </p>
-            </blockquote>
             <p className="about-meta">
               Lisa Macaya
               <span>Founder and Creative Director</span>
@@ -635,7 +495,17 @@ function App() {
         <section className="contact" id="contact" data-reveal>
           <div>
             <p className="eyebrow">Contact</p>
-            <h2>Begin with the space you have.</h2>
+            <h2>You know what you love.</h2>
+            <p className="contact-intro">
+              Bringing it together in your own home is the difficult part. Lisa
+              Macaya helps you see what to keep, what to change, and how the room
+              can work for the way you live.
+            </p>
+            <p className="contact-intro">
+              Whether you're planning a complete remodel or simply wondering why
+              a room doesn't feel right, you don't need to have it all figured out
+              before we talk.
+            </p>
             <p className="contact-lead">
               Lisa Macaya
               <span>Creative Director</span>
@@ -651,9 +521,6 @@ function App() {
         <p className="footer-line">matter - design - form</p>
         <p className="footer-meta">© {new Date().getFullYear()} Studio Macaya</p>
       </footer>
-
-      {/* Hero option switcher, shown on every environment while the options are under review. */}
-      <HeroSwitcher current={heroVariant} />
     </div>
   )
 }
