@@ -14,8 +14,20 @@
 [context."Dev".environment]
   VITE_APP_ENV = "dev"
 
+# Resolve the extensionless gallery URL before the homepage fallback.
+[[redirects]]
+  from = "/review"
+  to = "/review/index.html"
+  status = 200
+
 # SPA client-side routing fallback
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# The review gallery is available by direct link only.
+[[headers]]
+  for = "/review/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noimageindex"
