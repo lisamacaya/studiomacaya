@@ -17,6 +17,8 @@ dist-ssr
 .netlify
 
 # Local copies generated from public/light by openings/build.mjs
+/light/
+/light.html
 /light-plates/
 /light-threshold/
 /light-dawn/

@@ -1,4 +1,4 @@
-// Generate the five previews from the live study, without changing /light/ itself.
+// Build /light/ and the five comparison pages from the same study.
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -11,7 +11,7 @@ const variants = [
   ['focus', 'Eyes Adjusting', 2500, '#f3eadd'],
   ['shadow', 'Shadow First', 2800, '#d7bfa6'],
 ]
-let page = readFileSync('public/light/index.html', 'utf8')
+let page = read('study.html')
 function replace(source, replacement) {
   if (!page.includes(source)) throw new Error('Missing light study anchor: ' + source)
   page = page.replace(source, () => replacement)
@@ -47,13 +47,30 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
 </script>`)
 replace('setPause(paused);fit();', 'setPause(paused);fit();\n/* entrance */')
 const runner = read('entrance.js')
+const rooms = read('rooms.js').replace('export default ', '')
+const lamp = page.match(/\/\* lamp start \*\/([\s\S]+?)\/\* lamp end \*\//)
+if (!lamp || !page.includes('/* room setup */')) throw new Error('Missing room animation hook')
 for (const [key, name, duration, tone] of variants) {
   const dir = join(out, 'light-' + key)
   mkdirSync(dir, { recursive: true })
   const effect = read(key + '.js').replace('export default ', '')
   const script = `;(() => {\nconst duration = ${duration}\n${effect}\n${runner}\n})()`
-  const html = page.replace('/* entrance */', () => script)
+  const study = page.replace('/* entrance */', () => script)
     .replace('<html lang="en">', `<html lang="en" data-opening="${key}" style="--tone:${tone}">`)
+  const preview = study
+    .replace('/* room setup */', '')
+    .replace(lamp[0], lamp[1])
     .replace('Studio Macaya · Interior Design in Vancouver, Washington', 'Studio Macaya · ' + name)
-  writeFileSync(join(dir, 'index.html'), html)
+  writeFileSync(join(dir, 'index.html'), preview)
+
+  // Keep the original comparison motion intact when iterating on the primary study.
+  if (key === 'focus') {
+    const primary = study
+      .replace('/* room setup */', () => rooms + '\n')
+      .replace(lamp[0], ' updateRooms(bounds[1], dt)')
+    mkdirSync(join(out, 'light'), { recursive: true })
+    writeFileSync(join(out, 'light/index.html'), primary)
+    // Vite resolves extensionless /light differently from /light/.
+    if (out === '.') writeFileSync('light.html', primary)
+  }
 }

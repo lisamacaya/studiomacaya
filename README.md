@@ -68,6 +68,15 @@ VITE_APP_ENV=live   # on the Live site (also set via netlify.toml)
 
 Access in code via `import.meta.env.VITE_*`.
 
+## Light study
+
+`/light/` uses the Eyes Adjusting entrance with portrait and lamp motion from
+`openings/rooms.js`. The five `/light-*/` comparison pages keep their original
+motion. All six pages share the template in `openings/study.html`.
+
+`npm run dev` and `npm run build` generate these pages. When the dev server is
+already running, run `node openings/build.mjs` after editing the study.
+
 ## Build
 
 ```bash

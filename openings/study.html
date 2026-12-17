@@ -428,7 +428,7 @@ function paint(s,b){
  if(!i)el.style.transform=paused?'none':'translate3d(0,'+(100*p*.19)+'%,0) scale('+(1+p*.039)+')';
 }
 let glow=0,lightOn=false,manual=false;
-function setLamp(v){
+/* room setup */function setLamp(v){
  lightOn=v;lamp.setAttribute('aria-pressed',v);frame()
 }
 lamp.onclick=()=>{manual=true;setLamp(!lightOn)};
@@ -444,8 +444,8 @@ function draw(now){
   if(!lightOn&&entered>=.68*min(room.height,innerHeight))setLamp(true);
   else if(lightOn&&entered<.15*min(room.height,innerHeight))setLamp(false);
  }
- glow=paused?+lightOn:glow+(+lightOn-glow)*(1-Math.exp(-dt*2.16));
- lit.style.opacity=(glow*(.969+.021*sin(t*.467)+.008*cos(t*.973))).toFixed(4);
+/* lamp start */ glow=paused?+lightOn:glow+(+lightOn-glow)*(1-Math.exp(-dt*2.16));
+ lit.style.opacity=(glow*(.969+.021*sin(t*.467)+.008*cos(t*.973))).toFixed(4);/* lamp end */
  scenes.forEach((s,i)=>{if(isVisible(bounds[i]))paint(s,bounds[i])});
  if(isVisible(gb)){
   gallery.querySelector('.veil').style.transform='translateX('+(9*sin(.22*t)+5*(gb.top/innerHeight))+'%)';
