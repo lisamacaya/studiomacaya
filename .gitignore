@@ -16,6 +16,14 @@ dist-ssr
 *.local
 .netlify
 
+# Local copies generated from public/light by openings/build.mjs
+/light-plates/
+/light-threshold/
+/light-dawn/
+/light-arch/
+/light-focus/
+/light-shadow/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

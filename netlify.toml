@@ -26,6 +26,32 @@
   to = "/light/index.html"
   status = 200
 
+# Resolve the entrances before the homepage fallback.
+[[redirects]]
+  from = "/light-threshold"
+  to = "/light-threshold/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/light-dawn"
+  to = "/light-dawn/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/light-arch"
+  to = "/light-arch/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/light-focus"
+  to = "/light-focus/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/light-shadow"
+  to = "/light-shadow/index.html"
+  status = 200
+
 # SPA client-side routing fallback
 [[redirects]]
   from = "/*"
@@ -40,5 +66,10 @@
 
 [[headers]]
   for = "/light/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noimageindex"
+
+[[headers]]
+  for = "/light-*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noimageindex"
