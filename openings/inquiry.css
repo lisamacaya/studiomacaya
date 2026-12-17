@@ -1,0 +1,11 @@
+#inquiry output:empty{display:none}
+#inquiry output{color:#822e19}
+#inquiry button:disabled{cursor:wait}
+.reply{outline:none;padding:1.1em 0 .5em}
+.reply p{font:italic clamp(29px,2.5vw,37px)/1.22 var(--display);letter-spacing:-.02em;text-wrap:pretty}
+.reply svg{display:block;width:115px;margin-top:1.45em;color:#704429}
+@media(prefers-reduced-motion:no-preference){
+  .reply{animation:reply .65s ease-out}
+  .reply svg{animation:reply .6s .26s ease-out backwards}
+  @keyframes reply{from{opacity:0;transform:translateY(5px)}}
+}

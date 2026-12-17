@@ -1,4 +1,4 @@
-// Build /light/ and the five comparison pages from the same study.
+// Build the homepage and the six draft-only studies from a common template.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -6,6 +6,16 @@ import { transformSync } from 'esbuild'
 
 const out = process.argv.includes('--dist') ? 'dist' : '.'
 const read = name => readFileSync(join('openings', name), 'utf8')
+const live = process.env.VITE_APP_ENV === 'live' &&
+  (!process.env.NETLIFY || (process.env.CONTEXT === 'production' && process.env.BRANCH === 'Live'))
+
+function render(source, acceptInquiries = false) {
+  return compact(source
+    .replace('<!-- head -->', () => read(acceptInquiries ? 'home-head.html' : 'draft-head.html'))
+    .replace('<!-- inquiry -->', () => read(acceptInquiries ? 'inquiry.html' : 'draft-inquiry.html'))
+    .replace('/* submit */', () => read(acceptInquiries ? 'inquiry.js' : 'draft-submit.js'))
+    .replace('</style>', () => (acceptInquiries ? read('inquiry.css') : '') + '</style>'))
+}
 // Keep critical code inline so a second round trip never blocks the opening.
 function compact(html) {
   return html.replace(/<(style|script)>([\s\S]*?)<\/\1>/g, (_, tag, source) => {
@@ -107,18 +117,22 @@ for (const [key, name, duration, tone] of variants) {
     .replace('/* room setup */', '')
     .replace(lamp[0], lamp[1])
     .replace('Studio Macaya · Interior Design in Vancouver, Washington', 'Studio Macaya · ' + name)
-  writeFileSync(join(dir, 'index.html'), compact(preview))
+  writeFileSync(join(dir, 'index.html'), render(preview))
 
   // Keep the original comparison motion intact when iterating on the primary study.
   if (key === 'focus') {
-    const primary = compact(study
+    const primary = study
       .replace('</style>', () => portraitStyle + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
       .replace('/* room setup */', () => rooms + '\n')
-      .replace(lamp[0], ' updateRooms(bounds[1], bounds[2], dt)'))
+      .replace(lamp[0], ' updateRooms(bounds[1], bounds[2], dt)')
+    const draft = render(primary)
     mkdirSync(join(out, 'light'), { recursive: true })
-    writeFileSync(join(out, 'light/index.html'), primary)
+    writeFileSync(join(out, 'light/index.html'), draft)
     // Vite resolves extensionless /light differently from /light/.
-    if (out === '.') writeFileSync('light.html', primary)
+    if (out === '.') {
+      writeFileSync('light.html', draft)
+      writeFileSync('index.html', draft)
+    } else writeFileSync(join(out, 'index.html'), live ? render(primary, true) : draft)
   }
 }

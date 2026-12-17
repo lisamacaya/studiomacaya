@@ -68,11 +68,23 @@ VITE_APP_ENV=live   # on the Live site (also set via netlify.toml)
 
 Access in code via `import.meta.env.VITE_*`.
 
-## Light study
+## Homepage and inquiries
 
-`/light/` uses the Eyes Adjusting entrance with portrait and lamp motion from
-`openings/rooms.js`. The five `/light-*/` comparison pages keep their original
-motion. All six pages share the template in `openings/study.html`.
+The homepage uses the Eyes Adjusting entrance and the portrait and lamp motion
+from `openings/rooms.js`. Edit `openings/study.html` for the shared page. The
+root `index.html` is generated. The previous React homepage is still available
+at `/original.html` in local development.
+
+On the production `Live` deploy, the homepage uses `openings/inquiry.html`
+and `openings/inquiry.js`. Submissions go to the Netlify form named `inquiry`.
+Keep its field names in sync with `public/__forms.html`. Manage the recipient
+through the site's form submission notifications in Netlify. The submitter's
+`email` field supplies the reply address.
+
+Local development, deploy previews, `/light/` and the five `/light-*/`
+comparison pages use a local draft download. The five comparisons keep their
+original motion. To inspect a production build locally, run
+`VITE_APP_ENV=live npm run build`. A local static server cannot deliver inquiries.
 
 `npm run dev` and `npm run build` generate these pages. When the dev server is
 already running, run `node openings/build.mjs` after editing the study.

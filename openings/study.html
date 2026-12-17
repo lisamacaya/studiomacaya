@@ -2,8 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="robots" content="noindex, nofollow, noimageindex">
-<meta http-equiv="Content-Security-Policy" content="form-action 'none'">
+<!-- head -->
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d0bca2">
@@ -228,13 +227,8 @@ footer a:first-child{display:none}
 </main>
 <dialog id="inquiry" aria-labelledby="invitation">
 <button type="button" class="close" aria-label="Close">×</button>
-<form method="dialog"><h2 id="invitation">Write to <i>Lisa</i></h2>
-<label>Name<input name="name" required autocomplete="name"></label>
-<label>Email<input name="email" required type="email" autocomplete="email"></label>
-<label>Tell us about the space<textarea name="space" required></textarea></label>
-<button class="action">Save draft<svg viewBox="0 0 32 14" aria-hidden="true"><use href="#right"/></svg></button>
-<output>Offline preview. Your draft stays on this device.</output>
-</form></dialog>
+<!-- inquiry -->
+</dialog>
 <script>
 const images=/* image paths */{};
 function loadImage(img, url) {
@@ -670,13 +664,7 @@ inquiry.addEventListener('click',e=>{
  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)inquiry.close();
 });
 inquiry.addEventListener('close',()=>begin.focus({preventScroll:true}));
-$('form').onsubmit=e=>{
- e.preventDefault();const d=new FormData(e.currentTarget);
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[d.get('name'),d.get('email'),'','Tell us about the space',d.get('space')].join('\n')],{type:'text/plain'}));
- a.download='Studio Macaya - conversation.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- $('output').textContent='Draft prepared for download. Nothing was sent.'
-};
-
+/* submit */
 </script>
 <!--
 Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant) CormorantGaramond-Italic[wght].ttf: Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)

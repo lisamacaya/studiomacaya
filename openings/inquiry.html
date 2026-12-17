@@ -1,0 +1,17 @@
+<form name="inquiry" method="post" action="/__forms.html">
+<h2 id="invitation">Write to <i>Lisa</i></h2>
+<input type="hidden" name="form-name" value="inquiry">
+<div hidden><label>Leave blank<input name="bot-field" tabindex="-1" autocomplete="off"></label></div>
+<label>Name<input name="name" required autocomplete="name" maxlength="120"></label>
+<label>Email<input name="email" required type="email" autocomplete="email" maxlength="254"></label>
+<label>Tell us about the space<textarea name="message" required maxlength="6000"></textarea></label>
+<button type="submit" class="action"><span>Send to Lisa</span><svg viewBox="0 0 32 14" aria-hidden="true"><use href="#right"/></svg></button>
+<output role="status" aria-live="polite"></output>
+</form>
+<div class="reply" hidden tabindex="-1" id="reply">
+<p>Thank you for sharing a little about your space. I look forward to hearing more.</p>
+<svg role="img" aria-label="Lisa" viewBox="0 0 139 63" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+<path d="M11 39C43 28 49 -3 37 7C26 16 24 55 8 53C-1 51 8 39 26 45S48 56 56 45M61 29C55 39 48 54 61 47Q72 40 78 28C71 32 83 44 74 49C69 51 67 47 73 45Q79 43 87 38M106 34C105 25 94 30 88 41S92 54 107 32C97 49 101 55 132 36"/>
+<path d="M65 20l1.5 -2.3" stroke-width="2.8"/>
+</svg>
+</div>
