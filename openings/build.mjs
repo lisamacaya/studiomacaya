@@ -8,7 +8,7 @@ const variants = [
   ['threshold', 'Threshold', 2900, '#858182'],
   ['dawn', 'First Light', 2550, '#797883'],
   ['arch', 'The Doorway', 2650, '#e1d1be'],
-  ['focus', 'Eyes Adjusting', 2150, '#f3eadd'],
+  ['focus', 'Eyes Adjusting', 2500, '#f3eadd'],
   ['shadow', 'Shadow First', 2800, '#d7bfa6'],
 ]
 let page = readFileSync('public/light/index.html', 'utf8')
