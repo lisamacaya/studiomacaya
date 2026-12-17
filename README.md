@@ -90,9 +90,11 @@ original motion. To inspect a production build locally, run
 already running, run `node openings/build.mjs` after editing the study.
 
 The build fingerprints the files in `openings/media/` for long-lived browser
-caching. Keep the AVIF and WebP versions of each scene aligned. The two
-`*-lens.webp` files are 640px previews of the desktop and phone opening images.
-The first frames of Eyes Adjusting use these while the full images download.
+caching. The homepage and `/light/` use `olive-hero` and `olive-phone`. For each
+crop, keep the AVIF, WebP fallback and 640px `-lens.webp` preview aligned.
+Eyes Adjusting uses the preview while the full photo downloads. The renderer
+tints a cached copy of that photo once per crop for the moving shade. The
+comparison entrances retain their original photos and separate shade images.
 The gallery, portrait and lamp load as visitors approach each section.
 
 ## Build

@@ -60,11 +60,13 @@ function publish(name, ...sources) {
 
 // Each AVIF and its WebP fallback share a fingerprint. Updating either
 // changes both URLs, so cached media never needs an extra validation trip.
-const images = {}
-for (const key of ['hero', 'hShade', 'phone', 'pShade', 'end', 'dark', 0, 1, 2, 3, 4, 5]) {
-  images[key] = publish(key, `openings/media/${key}.avif`, `openings/media/${key}.webp`)
+function photo(key) {
+  return publish(key, `openings/media/${key}.avif`, `openings/media/${key}.webp`)
 }
-replace('/* image paths */{}', JSON.stringify(images))
+const roomsAndLamp = Object.fromEntries(['end', 'dark', 0, 1, 2, 3, 4, 5].map(key => [key, photo(key)]))
+// The comparison entrances still use their original two photographic exposures.
+const images = { ...roomsAndLamp, hero: photo('hero'), hShade: photo('hShade'), phone: photo('phone'), pShade: photo('pShade') }
+const olive = { ...roomsAndLamp, hero: photo('olive-hero'), phone: photo('olive-phone') }
 replace('/light/lisa.webp', publish('lisa', 'public/light/lisa.webp'))
 page = page.replace(/"before\/([a-z-]+)\.webp"/g, (_, name) =>
   JSON.stringify(publish(name, `public/light/before/${name}.webp`)))
@@ -78,9 +80,13 @@ const fonts = ['regular', 'italic'].map(name => {
 const preload = ['hero', 'hShade', 'phone', 'pShade'].map((key, i) =>
   `<link as="image" type="image/avif" fetchpriority="high" data-src="${images[key]}" media="${i<2?'not all and ':''}${mobile}">`
 )
-const lens = ['hero', 'phone'].map((key, i) =>
-  `<link as="image" data-lens fetchpriority="high" data-src="${publish(key+'-lens', 'openings/media/'+key+'-lens.webp')}" media="${i?'':'not all and '}${mobile}">`
-)
+function lensLinks(prefix) {
+  return ['hero', 'phone'].map((key, i) => {
+    const name = prefix + key + '-lens'
+    const src = publish(name, 'openings/media/' + name + '.webp')
+    return `<link as="image" data-lens fetchpriority="high" data-src="${src}" media="${i?'':'not all and '}${mobile}">`
+  }).join('\n')
+}
 replace('<style>', fonts.join('\n') + `
 <!-- preload -->
 <script>
@@ -110,9 +116,10 @@ for (const [key, name, duration, tone] of variants) {
   const effect = read(key + '.js').replace('export default ', '')
   const script = `;(() => {\nconst duration = ${duration}\n${effect}\n${runner}\n})()`
   const study = page.replace('/* entrance */', () => script)
-    .replace('<!-- preload -->', (key === 'focus' ? lens : preload).join('\n'))
     .replace('<html lang="en">', `<html lang="en" data-opening="${key}" style="--tone:${tone}">`)
   const preview = study
+    .replace('/* image paths */{}', JSON.stringify(images))
+    .replace('<!-- preload -->', key === 'focus' ? lensLinks('') : preload.join('\n'))
     .replace('<!-- portrait effect -->', '<canvas aria-hidden="true"></canvas>')
     .replace('/* room setup */', '')
     .replace(lamp[0], lamp[1])
@@ -122,6 +129,8 @@ for (const [key, name, duration, tone] of variants) {
   // Keep the original comparison motion intact when iterating on the primary study.
   if (key === 'focus') {
     const primary = study
+      .replace('/* image paths */{}', JSON.stringify(olive))
+      .replace('<!-- preload -->', lensLinks('olive-'))
       .replace('</style>', () => portraitStyle + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
       .replace('/* room setup */', () => rooms + '\n')
