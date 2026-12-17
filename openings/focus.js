@@ -5,11 +5,7 @@ let lens
 function makeLens(base, width, height, mobile) {
   const scale = Math.min(1, 640 / Math.max(width, height))
   const w = Math.max(1, Math.round(width * scale)), h = Math.max(1, Math.round(height * scale))
-  const cover = Math.max(w / base.naturalWidth, h / base.naturalHeight)
-  const dw = mobile ? w : base.naturalWidth * cover
-  const dh = mobile ? h : base.naturalHeight * cover
-  const dx = (w - dw) * .5, dy = (h - dh) * .6
-
+  const { dx, dy, dw, dh } = heroCrop(base, w, h, mobile)
   function resample(source, width, height) {
     const image = document.createElement('canvas')
     image.width = Math.max(1, Math.round(width))
@@ -31,7 +27,9 @@ function makeLens(base, width, height, mobile) {
   const cx = dx + dw * (mobile ? .55 : .69)
   const cy = dy + dh * (mobile ? .56 : .28)
   const rx = dw * (mobile ? .7 : .35), ry = dh * (mobile ? .22 : .42)
-  for (let i = levels.length - 1; i >= 0; i--) {
+  const baked = []
+  function level(i) {
+    if (baked[i]) return baked[i]
     let image = levels[i]
     // Upscale in two small steps to soften pixel boundaries in the coarsest views.
     for (let pass = 0; pass < 2 && image.width < w; pass++) {
@@ -51,45 +49,42 @@ function makeLens(base, width, height, mobile) {
       c.fillRect(-1, -1, 2, 2)
       image.getContext('2d').drawImage(soft, 0, 0)
     }
-    levels[i] = image
+    baked[i] = image
+    return image
   }
-  const frame = document.createElement('canvas')
-  frame.width = w
-  frame.height = h
-  return { levels, mix: frame.getContext('2d') }
+  return { level, last: levels.length - 1 }
 }
 
-export default function paintOpening({ ctx, width, height, progress: p, mobile, base }) {
-  if (p >= 1) return
-  lens ??= makeLens(base, width, height, mobile)
-  const { levels, mix } = lens
-  const { width: w, height: h } = mix.canvas
+export default function paintOpening({ ctx, width: w, height: h, progress: p }) {
+  const { level, last } = lens
   // Quadratic B-spline weights keep the rate of change continuous at
   // each focus distance. Only three neighbouring levels contribute.
-  const last = levels.length - 1
   const position = (last + 1) * (.8 * p + .2 * fade(p, .04, .94))
   const i = Math.min(last, Math.floor(position)), u = position - i
   const near = .5 * (1 - u) ** 2, far = .5 * u ** 2
-  mix.globalAlpha = 1
-  mix.drawImage(levels[Math.max(0, i - 1)], 0, 0, w, h)
+  ctx.globalAlpha = 1
+  ctx.drawImage(level(Math.max(0, i - 1)), 0, 0, w, h)
   if (i > 0) {
-    mix.globalAlpha = 1 - near / (1 - far)
-    mix.drawImage(levels[i], 0, 0, w, h)
+    ctx.globalAlpha = 1 - near / (1 - far)
+    ctx.drawImage(level(i), 0, 0, w, h)
   }
   if (i < last) {
-    mix.globalAlpha = far
-    mix.drawImage(levels[i + 1], 0, 0, w, h)
+    ctx.globalAlpha = far
+    ctx.drawImage(level(i + 1), 0, 0, w, h)
   }
 
   // Exposure settles first. Let the moving light in gradually while
   // fine detail is still coming into focus.
-  mix.fillStyle = '#ffedd2'
-  mix.globalAlpha = .44 * (1 - fade(p, .015, .74))
-  mix.fillRect(0, 0, w, h)
-  ctx.globalAlpha = 1 - fade(p, .39, 1)
-  ctx.drawImage(mix.canvas, 0, 0, width, height)
+  ctx.fillStyle = '#ffedd2'
+  ctx.globalAlpha = .44 * (1 - fade(p, .015, .74))
+  ctx.fillRect(0, 0, w, h)
+  ctx.canvas.style.opacity = String(1 - fade(p, .39, 1))
 }
 
 paintOpening.prepare = (base, width, height, mobile) => {
   lens = makeLens(base, width, height, mobile)
+  lens.level(0)
+  lens.level(1)
 }
+
+paintOpening.dispose = () => { lens = null }

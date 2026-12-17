@@ -15,13 +15,8 @@ export default function paintOpening({ctx, width, height, progress, mobile, base
   const plate = shade && shade.naturalWidth ? shade : base;
   if (p >= 1 || !plate || !plate.naturalWidth) return;
 
-  // 1. Dawn plate, aligned with the hero (stretch on mobile, cover at 50% / 60%).
-  if (mobile) ctx.drawImage(plate, 0, 0, w, h);
-  else {
-    const f = Math.max(w / plate.naturalWidth, h / plate.naturalHeight);
-    const dw = plate.naturalWidth * f, dh = plate.naturalHeight * f;
-    ctx.drawImage(plate, (w - dw) * .5, (h - dh) * .6, dw, dh);
-  }
+  const { dx, dy, dw, dh } = heroCrop(plate, w, h, mobile);
+  ctx.drawImage(plate, dx, dy, dw, dh);
 
   // 2. Cool, dim cast. It relaxes toward neutral as the sky brightens, so the
   // unlit side of the room lifts a little before the sun reaches it.

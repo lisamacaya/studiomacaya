@@ -1,10 +1,6 @@
 // Focus the picture and its moving shadows together, leaving the copy still.
 const portrait = scenes[1]
-const portraitFocus = portrait.el.animate([
-  { filter: 'blur(clamp(4px, .5vw, 7px)) brightness(1.1)', opacity: .76 },
-  { filter: 'blur(0px) brightness(1)', opacity: 1 }
-], { duration: 1650, easing: 'cubic-bezier(.35,0,.2,1)' })
-portraitFocus.pause()
+let portraitFocus
 let portraitSeen = false
 
 // Sample the lit photograph twice. The first layer lights the room; this
@@ -12,6 +8,7 @@ let portraitSeen = false
 const shadeLight = lit.cloneNode()
 shadeLight.className = 'shade-light'
 shadeLight.style.opacity = '0'
+shadeLight.style.display = 'none'
 lit.after(shadeLight)
 let dimmer = 0
 
@@ -34,8 +31,15 @@ function easeLight(x) {
   return u * u * (3 - 2 * u)
 }
 
-export default function updateRooms(bounds, dt) {
-  if (paused) {
+export default function updateRooms(bounds, roomBounds, dt) {
+  if (portrait.loaded && !portraitFocus) {
+    portraitFocus = portrait.el.animate([
+      { filter: 'blur(clamp(4px, .5vw, 7px)) brightness(1.1)', opacity: .76 },
+      { filter: 'blur(0px) brightness(1)', opacity: 1 }
+    ], { duration: 1650, easing: 'cubic-bezier(.35,0,.2,1)' })
+    portraitFocus.pause()
+  }
+  if (paused && portraitFocus) {
     portraitSeen = true
     if (portraitFocus.playState !== 'finished') portraitFocus.finish()
   } else if (!portraitSeen && portrait.base.naturalWidth && isVisible(bounds)) {
@@ -50,6 +54,7 @@ export default function updateRooms(bounds, dt) {
   if (!lightOn && dimmer === 0) return
   if (!lit.naturalWidth || !scenes[2].base.naturalWidth) return
   const target = Number(lightOn)
+  if (!isVisible(roomBounds) && dimmer === target) return
   const step = dt / (manual ? .72 : 1.85)
   if (paused) dimmer = target
   else if (lightOn) dimmer = Math.min(1, dimmer + step)
@@ -63,5 +68,11 @@ export default function updateRooms(bounds, dt) {
   lit.style.opacity = room.toFixed(4)
   // Compensate for the room layer below so the shade never flashes brighter
   // than the final image. At rest the extra layer is fully transparent.
-  shadeLight.style.opacity = (.82 * strength * (direct - glow) / (1 - room)).toFixed(4)
+  if (direct > glow) {
+    shadeLight.style.display = 'block'
+    shadeLight.style.opacity = (.82 * strength * (direct - glow) / (1 - room)).toFixed(4)
+  } else if (shadeLight.style.display !== 'none') {
+    shadeLight.style.display = 'none'
+    shadeLight.style.opacity = '0'
+  }
 }

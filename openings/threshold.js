@@ -9,10 +9,7 @@ export default function paintOpening({ ctx, width: w, height: h, progress: p, mo
   const cap = Math.min(radius, h * (.21 + open * .54))
   const y = top + cap
   const intensity = fade(p, .095, .225)
-  const scale = Math.max(w / base.naturalWidth, h / base.naturalHeight)
-  const dw = mobile ? w : base.naturalWidth * scale
-  const dh = mobile ? h : base.naturalHeight * scale
-  const dx = (w - dw) / 2, dy = (h - dh) * .6
+  const { dx, dy, dw, dh } = heroCrop(base, w, h, mobile)
   const shelf = dy + dh * (mobile ? .884 : .782)
   const falloff = 1 - fade(p, .5, .94)
 

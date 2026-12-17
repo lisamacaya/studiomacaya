@@ -6,13 +6,13 @@ const { el, base, shade } = scenes[0]
 // the full photograph and its shadow load behind the opaque opening.
 const lensLink = [...document.querySelectorAll('[data-lens]')].find(link => matchMedia(link.media).matches)
 const source = lensLink ? new Image() : base
-if (lensLink) source.src = lensLink.href
+if (lensLink) source.src = lensLink.dataset.src
 scenes[0].covered = !!lensLink
 const overlay = document.createElement('canvas')
-const ctx = overlay.getContext('2d')
+const ctx = overlay.getContext('2d', { alpha: !lensLink })
 const title = $('#home h1')
 const line = $('#home .heading p')
-const locationLink = $('#home .homebase')
+const locationLine = $('#home .homebase')
 const listeners = new AbortController()
 const options = { signal: listeners.signal, passive: true }
 let start, request, size
@@ -28,8 +28,9 @@ function finish() {
   cancelAnimationFrame(request)
   root.classList.remove('arriving')
   overlay.remove()
+  paintOpening.dispose?.()
   el.style.removeProperty('opacity')
-  for (const element of [title, line, locationLink]) element.style.removeProperty('opacity')
+  for (const element of [title, line, locationLine]) element.style.removeProperty('opacity')
 }
 
 function fade(p, from, to) {
@@ -47,7 +48,7 @@ function render(now) {
     frame()
   }
   const { width, height } = overlay
-  ctx.clearRect(0, 0, width, height)
+  if (!lensLink) ctx.clearRect(0, 0, width, height)
   ctx.save()
   paintOpening({ ctx, width, height, progress, mobile: phone.matches, base: source, shade })
   ctx.restore()
@@ -55,7 +56,7 @@ function render(now) {
   el.style.opacity = String(intro)
   title.style.opacity = String(.86 + .14 * fade(progress, .18, .58))
   line.style.opacity = String(fade(progress, .42, .82))
-  locationLink.style.opacity = String(fade(progress, .58, .92))
+  locationLine.style.opacity = String(fade(progress, .58, .92))
   request = requestAnimationFrame(render)
 }
 
@@ -71,7 +72,7 @@ const ready = lensLink ? source.decode() : Promise.all([base.decode(), shade.dec
 Promise.all([ready, document.fonts.ready]).then(() => {
   if (finished || !ctx || document.hidden || paused || scrollY > 4) return finish()
   if (lensLink && !base.naturalWidth) {
-    el.style.background = `url("${source.src}") 50% 60% / ${phone.matches ? '100% 100%' : 'cover'} no-repeat`
+    el.style.background = `url("${source.src}") 50% ${100 * heroAnchor(phone.matches)}% / cover no-repeat`
     base.addEventListener('load', () => el.style.removeProperty('background'), { once: true })
   }
   size = el.offsetWidth
@@ -84,5 +85,12 @@ Promise.all([ready, document.fonts.ready]).then(() => {
   request = requestAnimationFrame(render)
   // Eyes Adjusting stays opaque during the first 750 ms. Use the gap
   // after its first paint to prepare the moving shadows behind it.
-  if (lensLink) requestAnimationFrame(() => setTimeout(prepareLight, 0))
+  if (lensLink) {
+    const warm = () => {
+      if (finished || !scenes[0].covered) return
+      if (prepareTree()) requestAnimationFrame(warm)
+      else preparePlate(scenes[0])
+    }
+    requestAnimationFrame(warm)
+  }
 }).catch(finish)

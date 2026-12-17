@@ -66,19 +66,26 @@ const fonts = ['regular', 'italic'].map(name => {
   return `<link rel="preload" as="font" href="${url}" type="font/woff2" crossorigin>`
 })
 const preload = ['hero', 'hShade', 'phone', 'pShade'].map((key, i) =>
-  `<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="${images[key]}" media="${i<2?'not all and ':''}${mobile}">`
+  `<link as="image" type="image/avif" fetchpriority="high" data-src="${images[key]}" media="${i<2?'not all and ':''}${mobile}">`
 )
 const lens = ['hero', 'phone'].map((key, i) =>
-  `<link rel="preload" as="image" data-lens fetchpriority="high" href="${publish(key+'-lens', 'openings/media/'+key+'-lens.webp')}" media="${i?'':'not all and '}${mobile}">`
+  `<link as="image" data-lens fetchpriority="high" data-src="${publish(key+'-lens', 'openings/media/'+key+'-lens.webp')}" media="${i?'':'not all and '}${mobile}">`
 )
-replace('<style>', fonts.join('\n') + '\n<!-- preload -->\n<style>\n' + read('entrance.css'))
-replace('<body>', `<body>
+replace('<style>', fonts.join('\n') + `
+<!-- preload -->
 <script>
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
     (!location.hash || location.hash === '#home')) {
   document.documentElement.classList.add('arriving')
+  for (const link of document.querySelectorAll('link[as="image"][data-src]')) {
+    if (!matchMedia(link.media).matches) continue
+    link.rel = 'preload'
+    link.href = link.dataset.src
+  }
 }
-</script>`)
+</script>
+<style>
+` + read('entrance.css'))
 replace('setPause(paused);fit();', 'setPause(paused);fit();\n/* entrance */')
 const runner = read('entrance.js')
 const rooms = read('rooms.js').replace('export default ', '')
@@ -102,7 +109,7 @@ for (const [key, name, duration, tone] of variants) {
   if (key === 'focus') {
     const primary = compact(study
       .replace('/* room setup */', () => rooms + '\n')
-      .replace(lamp[0], ' updateRooms(bounds[1], dt)'))
+      .replace(lamp[0], ' updateRooms(bounds[1], bounds[2], dt)'))
     mkdirSync(join(out, 'light'), { recursive: true })
     writeFileSync(join(out, 'light/index.html'), primary)
     // Vite resolves extensionless /light differently from /light/.

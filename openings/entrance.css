@@ -3,4 +3,3 @@
 .arriving #home .scene { opacity: 0; }
 .arriving #home .heading p, .arriving #home .homebase { opacity: 0; }
 .arriving #home h1 { opacity: .86; }
-.arriving #home .homebase:focus { opacity: 1; }

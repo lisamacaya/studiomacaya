@@ -54,10 +54,7 @@ export default function paintOpening({ ctx, width: w, height: h, progress: p, mo
   silhouette ??= branchShadow(base, mobile)
   // The shadow finishes straightening onto the objects before the reveal reaches them.
   const settle = fade(p, .06, .6)
-  const scale = Math.max(w / base.naturalWidth, h / base.naturalHeight)
-  const dw = mobile ? w : base.naturalWidth * scale
-  const dh = mobile ? h : base.naturalHeight * scale
-  const cropX = (w - dw) / 2, cropY = (h - dh) * .6
+  const { dw, dh, dx: cropX, dy: cropY } = heroCrop(base, w, h, mobile)
   const sw = base.naturalWidth, sh = base.naturalHeight
   ctx.drawImage(base, 0, 0, sw * (mobile ? 1 : .43), sh * (mobile ? .39 : .76), 0, 0, w, h)
   const live = ctx.canvas.parentNode?.querySelector('canvas')
