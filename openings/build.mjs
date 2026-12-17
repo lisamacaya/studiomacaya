@@ -89,6 +89,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
 replace('setPause(paused);fit();', 'setPause(paused);fit();\n/* entrance */')
 const runner = read('entrance.js')
 const rooms = read('rooms.js').replace('export default ', '')
+const leaves = publish('leaves', 'openings/media/leaves.avif', 'openings/media/leaves.webp')
+const portraitStyle = read('portrait.css').replaceAll('/light/leaves.avif', leaves)
+  .replaceAll('/light/leaves.webp', leaves.replace('.avif', '.webp'))
 const lamp = page.match(/\/\* lamp start \*\/([\s\S]+?)\/\* lamp end \*\//)
 if (!lamp || !page.includes('/* room setup */')) throw new Error('Missing room animation hook')
 for (const [key, name, duration, tone] of variants) {
@@ -100,6 +103,7 @@ for (const [key, name, duration, tone] of variants) {
     .replace('<!-- preload -->', (key === 'focus' ? lens : preload).join('\n'))
     .replace('<html lang="en">', `<html lang="en" data-opening="${key}" style="--tone:${tone}">`)
   const preview = study
+    .replace('<!-- portrait effect -->', '<canvas aria-hidden="true"></canvas>')
     .replace('/* room setup */', '')
     .replace(lamp[0], lamp[1])
     .replace('Studio Macaya · Interior Design in Vancouver, Washington', 'Studio Macaya · ' + name)
@@ -108,6 +112,8 @@ for (const [key, name, duration, tone] of variants) {
   // Keep the original comparison motion intact when iterating on the primary study.
   if (key === 'focus') {
     const primary = compact(study
+      .replace('</style>', () => portraitStyle + '</style>')
+      .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
       .replace('/* room setup */', () => rooms + '\n')
       .replace(lamp[0], ' updateRooms(bounds[1], bounds[2], dt)'))
     mkdirSync(join(out, 'light'), { recursive: true })

@@ -1,0 +1,32 @@
+/* Match the centered cover crop of the 1122 × 1402 portrait. Each quadrant
+   of the sprite covers 560 × 608 source pixels, including 24px of overscan. */
+.lisa .scene{container-type:size}
+.wall{position:absolute;pointer-events:none;top:50%;left:50%;transform:translate(-50%,-50%);width:max(100cqw,calc(100cqh * 1122 / 1402));aspect-ratio:1122/1402}
+.wall::before,.bough,.bough::before,.bough::after,.sprig{position:absolute;inset:0}
+.wall::before,.bough{left:calc(100% * 586 / 1122);top:calc(-100% * 24 / 1402);width:calc(100% * 560 / 1122);height:calc(100% * 608 / 1402)}
+.wall::before,.bough::before,.bough::after,.sprig{
+  content:"";
+  background:url(/light/leaves.webp) 0 0 / 200% 200% no-repeat;
+  background-image:image-set(url(/light/leaves.avif) type("image/avif"),url(/light/leaves.webp) type("image/webp"));
+}
+.bough{transform-origin:96% 30%;animation:breeze 9.6s ease-in-out infinite}
+.bough::before{background-position:100% 0}
+.sprig{background-position:0 100%;transform-origin:74% 44%;animation:tips 5.7s ease-in-out infinite}
+.bough::after{background-position:100% 100%;transform-origin:83% 42%;animation:tips 7.4s ease-in-out infinite reverse}
+.wall.still .bough,.wall.still .bough::after,.wall.still .sprig{animation-play-state:paused}
+@keyframes breeze{
+  0%,100%{transform:rotate(0)}
+  21%{transform:rotate(3deg)}
+  34%{transform:rotate(1.7deg)}
+  43%{transform:rotate(2.2deg)}
+  69%{transform:rotate(-2.7deg)}
+  85%{transform:rotate(-1.3deg)}
+}
+@keyframes tips{
+  0%,100%{transform:rotate(0)}
+  28%{transform:rotate(1.9deg)}
+  44%{transform:rotate(.9deg)}
+  71%{transform:rotate(-1.6deg)}
+}
+@supports not (width:1cqw){.wall{display:none}}
+@media(prefers-reduced-motion:reduce){.wall{display:none}}

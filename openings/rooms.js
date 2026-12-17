@@ -1,7 +1,11 @@
 // Focus the picture and its moving shadows together, leaving the copy still.
 const portrait = scenes[1]
+const wall = portrait.el.querySelector('.wall')
 let portraitFocus
 let portraitSeen = false
+// One sprite contains the bare wall and all three shadows. A missing
+// sprite leaves the original portrait intact.
+portrait.base.addEventListener('load', () => { wall.hidden = false })
 
 // Sample the lit photograph twice. The first layer lights the room; this
 // masked copy lets the shade illuminate just ahead of the reflected light.
@@ -32,6 +36,7 @@ function easeLight(x) {
 }
 
 export default function updateRooms(bounds, roomBounds, dt) {
+  wall.classList.toggle('still', paused || !isVisible(bounds))
   if (portrait.loaded && !portraitFocus) {
     portraitFocus = portrait.el.animate([
       { filter: 'blur(clamp(4px, .5vw, 7px)) brightness(1.1)', opacity: .76 },

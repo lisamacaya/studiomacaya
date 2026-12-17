@@ -201,7 +201,7 @@ footer a:first-child{display:none}
 <section class="lisa" id="lisa">
 <!-- AI portrait adaptation based on Chelsea Grimmius's photograph of Lisa Macaya for Apartment Therapy.
      https://www.apartmenttherapy.com/rv-cabin-hybrid-tour-photos-36973039 -->
-<figure><div class="scene"><img data-src="/light/lisa.webp" width="1122" height="1402" alt="Lisa Macaya seated beside a worn wooden table in afternoon light"><canvas aria-hidden="true"></canvas></div><div class="grain"></div></figure>
+<figure><div class="scene"><img data-src="/light/lisa.webp" width="1122" height="1402" alt="Lisa Macaya seated beside a worn wooden table in afternoon light"><!-- portrait effect --></div><div class="grain"></div></figure>
 <article><span class="kicker">Lisa Macaya</span><h2>What a photograph <i>can't tell you.</i></h2>
 <p>The weight of a brass handle in your hand. The coolness of stone under bare feet. The way light moves through a room. The way a wooden table softens at the edges after years of use. Even the sound of a room when you walk into it.</p>
 <p>I believe materials have a soul. Wood, stone, clay, metal. Each has its own character, and each becomes more interesting with age.</p>
@@ -415,7 +415,7 @@ function choose(idx,user=false){
 choose(0);
 const landing=document.getElementById(location.hash.slice(1));
 const direct=landing?.matches('main>section:not(#home)');
-const scenes=$$('.scene').map((el,i)=>({el,i,c:el.querySelector('canvas').getContext('2d'),base:el.querySelector('img'),shade:new Image()}));
+const scenes=$$('.scene').map((el,i)=>({el,i,c:el.querySelector('canvas')?.getContext('2d'),base:el.querySelector('img'),shade:new Image()}));
 const isVisible=b=>b.bottom>0&&b.top<innerHeight;
 function frame(){
  changed=true;if(!raf)raf=requestAnimationFrame(draw)
@@ -423,6 +423,7 @@ function frame(){
 function fitScene(s){
   const {el,c,i,shade,base}=s, portrait=i===0&&phone.matches;
   s.loaded=true;
+  if(!c)return;
   if(!i){
    const a=portrait?'phone':'hero', b=portrait?'pShade':'hShade';
    if(a!==s.name){
@@ -632,7 +633,7 @@ function draw(now){
  lit.style.opacity=(glow*(.969+.021*sin(t*.467)+.008*cos(t*.973))).toFixed(4);/* lamp end */
  let needsFrame=false;
  for(const s of scenes){
-  if(!isVisible(bounds[s.i]))continue;
+  if(!s.c||!isVisible(bounds[s.i]))continue;
   if(paint(s,bounds[s.i]))needsFrame=true;
  }
  if(!paused&&!raf){
