@@ -25,6 +25,8 @@ section{isolation:isolate;overflow:clip}
 .scenery,.scene,.scene img,canvas,.grain,.veil{position:absolute;inset:0;height:100%;width:100%;pointer-events:none;display:block}
 .scenery{overflow:hidden;z-index:-1}
 .scene img{object-fit:cover}
+.scene.olive{isolation:isolate}
+.olive img+canvas{mix-blend-mode:multiply}
 .grain{mix-blend-mode:soft-light;opacity:.29;background-image:url(/light-plates/grain.png)}
 #home .veil{background:linear-gradient(0deg,#1306009c,transparent 14%),linear-gradient(90deg,#f6e7d44d,#f6e7d426 34%,transparent 61%)}
 header{display:flex;align-items:center;gap:clamp(45px,5vw,110px);padding:clamp(25px,5.5svh,84px) var(--space) 0}
@@ -442,7 +444,8 @@ const landing=document.getElementById(location.hash.slice(1));
 const direct=landing?.matches('main>section:not(#home)');
 const scenes=$$('.scene').map((el,i)=>{
  const base=el.querySelector('img');
- return {el,i,c:el.querySelector('canvas')?.getContext('2d'),base,shade:!i&&images.hShade?new Image():base};
+ if(!i&&!images.hShade)el.classList.add('olive');
+ return {el,i,c:el.querySelector('canvas')?.getContext('2d'),base,shade:!i&&images.hShade?new Image():null};
 });
 const isVisible=b=>b.bottom>0&&b.top<innerHeight;
 function frame(){
@@ -458,18 +461,19 @@ function fitScene(s){
     s.name=a;
     s.shadeReady=false;
     s.plate=null;
-    if(shade!==base)base.onload=frame;
-    shade.onload=async()=>{
+    const source=shade||base;
+    if(shade)base.onload=frame;
+    source.onload=async()=>{
      // Decode before the first visible shadow frame.
-     try{await shade.decode()}catch{if(!shade.naturalWidth)return}
+     try{await source.decode()}catch{if(!source.naturalWidth)return}
      if(s.name!==a)return;
      s.shadeReady=true;
-     if(s.covered)requestAnimationFrame(()=>preparePlate(s));
+     if(shade&&s.covered)requestAnimationFrame(()=>preparePlate(s));
      frame();
     };
-    base.fetchPriority=shade.fetchPriority=s.covered?'low':'high';
+    base.fetchPriority=source.fetchPriority=s.covered?'low':'high';
     loadImage(base,images[a]);
-    if(shade!==base)loadImage(shade,images[b]);
+    if(shade)loadImage(shade,images[b]);
    }
   }
   const width=el.offsetWidth,height=el.offsetHeight;
@@ -566,18 +570,11 @@ function particles(s,p,glow){
  c.restore();
 }
 function preparePlate(s){
- if(s.plate||!s.shadeReady)return;
+ if(!s.shade||s.plate||!s.shadeReady)return;
  const {width:w,height:h}=s.c.canvas;
  const plate=buffer(w,h);
  const {dx,dy,dw,dh}=heroCrop(s.shade,w,h,s.portrait);
  plate.drawImage(s.shade,dx,dy,dw,dh);
- // The olive study uses one photograph. Tint the cached copy once per crop
- // so the moving mask needs neither a second download nor a live blend layer.
- if(s.shade===s.base){
-  plate.globalCompositeOperation='multiply';
-  plate.fillStyle='#a49990';
-  plate.fillRect(0,0,w,h);
- }
  s.plate=plate.canvas;
 }
 function paint(s,b){
@@ -603,8 +600,10 @@ function paint(s,b){
   particles(s,p,glow);return true
  }
  sunlight(s,paused?.16:p);
- if(i===1){
-  c.fillStyle='rgba(48,26,10,.24)';
+ if(!s.shade){
+  // For the olive photo only the shadow mask moves. Keep the full-resolution
+  // photograph in the DOM instead of uploading another copy to the canvas.
+  c.fillStyle=i===1?'rgba(48,26,10,.24)':'#a49990';
   c.fillRect(0,0,w,h);
  }else{
   // The mask moves every frame but the photograph behind it does not.

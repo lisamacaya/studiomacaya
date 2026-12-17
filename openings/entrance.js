@@ -63,7 +63,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) finis
 document.addEventListener('focusin', finish, options)
 quiet.addEventListener('change', finish, options)
 window.addEventListener('resize', () => { if (size && size !== el.offsetWidth) finish() }, options)
-const ready = lensLink ? source.decode() : Promise.all([base.decode(), shade.decode()])
+const ready = lensLink ? source.decode() : Promise.all([base.decode(), shade?.decode()])
 Promise.all([ready, document.fonts.ready]).then(() => {
   if (finished || !ctx || document.hidden || paused || scrollY > 4) return finish()
   if (lensLink && !base.naturalWidth) {

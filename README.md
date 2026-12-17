@@ -93,7 +93,7 @@ The build fingerprints the files in `openings/media/` for long-lived browser
 caching. The homepage and `/light/` use `olive-hero` and `olive-phone`. For each
 crop, keep the AVIF, WebP fallback and 640px `-lens.webp` preview aligned.
 Eyes Adjusting uses the preview while the full photo downloads. The renderer
-tints a cached copy of that photo once per crop for the moving shade. The
+multiplies the moving shade directly over the full-resolution photo. The
 comparison entrances retain their original photos and separate shade images.
 The gallery, portrait and lamp load as visitors approach each section.
 
