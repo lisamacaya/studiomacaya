@@ -35,10 +35,14 @@ nav{display:flex;gap:clamp(25px,3.6vw,72px);align-items:center;font-size:clamp(1
 nav a{position:relative;padding:10px 0}
 nav a:after{content:'';position:absolute;left:0;bottom:7px;right:0;border-bottom:1px solid;transform:scaleX(0);transform-origin:left;transition:transform .38s ease}
 nav a:hover:after{transform:none}
-.invite{display:inline-flex;align-items:center;min-height:44px;gap:1em;white-space:nowrap;line-height:1.22;padding:.7em 1.1em;border:1px solid;border-radius:2px}
-.invite svg{width:1.44em;height:1em}
-.invite svg,.pen-arrow{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-.invite:hover svg,#begin:hover .pen-arrow{transform:translateX(.16em)}
+.write{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font:italic 400 1em/1 var(--display);letter-spacing:-.03em}
+.write span{position:relative;padding-bottom:.2em;margin-right:1.16em}
+.write svg{position:absolute;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.pen-rule{left:-.04em;bottom:0;width:calc(100% + .5em);height:.16em}
+.pen-nib{left:calc(100% + .22em);bottom:.08em;width:.94em;height:.94em;transform-origin:10% 90%;transition:transform .35s ease}
+.write:is(:hover,:focus-visible) .pen-nib{transform:translateY(-.06em) rotate(-6deg)}
+.invite{color:#000;font-size:clamp(22px,1.85vw,32px);padding-top:.13em}
+.invite svg{stroke-width:1.15px}
 .heading{position:absolute;top:45%;transform:translateY(-46%);left:var(--space)}
 h1,h2{font:400 min(11.8vw,20svh)/.762 var(--display);letter-spacing:-.051em}
 h1{margin-left:-.033em}
@@ -99,12 +103,8 @@ article p{margin-bottom:1.14em;letter-spacing:-.017em;text-wrap:pretty}
 footer{font-size:var(--small);display:flex;gap:3em;padding:5vw 0 2.8vw;align-items:center}
 footer span:last-child{margin-left:auto}
 footer .mark{width:44px}
-#begin{display:inline-flex;align-items:center;gap:.46em;margin-top:.5em;padding:.12em 0 .3em;white-space:nowrap;font:italic 400 clamp(40px,3.7vw,74px)/1 var(--display);letter-spacing:-.03em}
-#begin span{position:relative;padding-bottom:.2em}
-#begin svg{overflow:visible;color:#e3a96b}
-#begin path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.5px;vector-effect:non-scaling-stroke}
-.pen-rule{position:absolute;left:-.04em;bottom:0;width:calc(100% + .1em);height:.16em}
-.pen-arrow{width:1.62em;height:.54em;margin-top:.02em}
+#begin{margin-top:.5em;padding:.12em 0 .3em;font-size:clamp(40px,3.7vw,74px)}
+#begin svg{color:#e3a96b;stroke-width:1.5px}
 dialog{width:min(515px,92vw);max-height:92dvh;overscroll-behavior:contain;padding:clamp(30px,4vw,57px);background:#f2ebdd;border:none;color:var(--ink)}
 dialog::backdrop{background:rgba(23,16,10,.65);backdrop-filter:blur(7px)}
 dialog h2{font-size:clamp(42px,4.2vw,65px)}
@@ -118,18 +118,16 @@ dialog h2{padding-right:18px}
 @media(max-height:660px){dialog{padding:25px}dialog label{margin:1em 0}dialog h2{font-size:40px}}
 @media(max-width:1100px){
 header,nav{gap:2.4vw}
-.invite{gap:.6em;padding:.69em .85em}
 }
 /* Keep the invitation clear of the leftmost olive sprig. */
 @media(min-width:761px) and (max-width:880px),(max-width:760px) and (orientation:landscape){
 header,nav{gap:1.8vw}
 header .mark{width:5vw}
-.invite{padding:.6em .7em}
-.invite svg{width:1.1em}
+.invite{font-size:20px}
 }
 @media(max-width:715px) and (orientation:landscape){
 nav{font-size:13px}
-.invite svg{display:none}
+.invite{font-size:18px}
 }
 @media(max-aspect-ratio: 13/10) and (min-width:761px){
 #home{height:80vw}
@@ -144,6 +142,7 @@ nav{font-size:13px}
 #home{max-height:none;min-height:max(535px,167vw);container-type:size}
 header{justify-content:space-between;padding-top:4svh;gap:1em}
 nav{font-size:min(15px,4vw);gap:5vw}
+.invite{font-size:min(6vw,25px)}
 #begin{font-size:clamp(38px,10.6vw,52px);margin-top:.35em}
 .mark{width:45px}
 .heading{top:clamp(12%,calc(34cqh - 42vw),15%);left:0;width:100%;text-align:center;transform:none}
@@ -199,13 +198,23 @@ footer a:first-child{display:none}
 <g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 50V28a23 23 0 0 1 46 0v22M14 50V28a23 23 0 0 1 46 0v22M21 50V28a23 23 0 0 1 46 0v22M1 50h68"/><path d="M28 50a12.5 12.5 0 1 1 25 0" fill="currentColor"/></g>
 </symbol>
 <symbol id="right" viewBox="0 0 32 14"><path d="M0 7h30m-7-6 7 6-7 6" stroke="currentColor" fill="none" stroke-width="1.25"/></symbol>
+<defs>
+<path id="ink" vector-effect="non-scaling-stroke" d="M1 3.6C34 1.5 78 4.9 121 3.1S176 1.9 199 2.9"/>
+<g id="nib">
+<path vector-effect="non-scaling-stroke" d="M4 36Q8.5 22.5 15.7 16.5L22 13 29.8 5.2M4 36Q17.5 31.5 23.5 24.3L27 18 34.8 10.2M22 13 27 18M4 36 13.6 26.4"/>
+<circle cx="14.6" cy="25.4" r="1.3" vector-effect="non-scaling-stroke"/>
+</g>
+</defs>
 </svg>
 <main>
 <section id="home">
 <div class="scenery" aria-hidden="true"><div class="scene"><img alt=""><canvas></canvas></div><div class="veil"></div><div class="grain"></div></div>
 <header><a href="#home" aria-label="Studio Macaya"><svg class="mark" viewBox="0 0 70 54"><use href="#mark"/></svg></a>
 <nav><a href="#work">Work</a><a href="#lisa">Lisa</a>
-<button type="button" class="invite" aria-haspopup="dialog" aria-controls="inquiry">Write to Lisa<svg viewBox="0 0 32 14" aria-hidden="true"><use href="#right"/></svg></button>
+<button type="button" class="invite write" aria-haspopup="dialog" aria-controls="inquiry">
+<span>Write to Lisa<svg class="pen-rule" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true"><use href="#ink"/></svg>
+<svg class="pen-nib" viewBox="0 0 40 40" aria-hidden="true"><use href="#nib"/></svg></span>
+</button>
 </nav></header>
 <div class="heading"><h1>Studio <span>Macaya</span></h1><p>The spaces we inhabit<br>shape who we <i>become.</i></p></div>
 <p class="homebase">Interior Design in Vancouver, Washington</p>
@@ -249,9 +258,9 @@ footer a:first-child{display:none}
 <h2>You know what<br>you <i>love.</i></h2>
 <p>Bringing it together in your own home is the difficult part. Lisa Macaya helps you see what to keep, what to change, and how the room can work for the way you live.</p>
 <p>Whether you're planning a complete remodel or simply wondering why a room doesn't feel right, you don't need to have it all figured out before we talk.</p>
-<button type="button" id="begin" aria-haspopup="dialog" aria-controls="inquiry">
-<span>Write to Lisa<svg class="pen-rule" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true"><path d="M1 3.6C34 1.5 78 4.9 121 3.1S176 1.9 199 2.9"/></svg></span>
-<svg class="pen-arrow" viewBox="0 0 72 24" aria-hidden="true"><path d="M2 13.2C19 10.4 41 14.6 67 11.6"/><path d="M55.5 4.2C59.4 7.9 63.6 10.4 68.6 11.4 63.4 13.1 59.4 16.2 56.4 20.8"/></svg>
+<button type="button" id="begin" class="write" aria-haspopup="dialog" aria-controls="inquiry">
+<span>Write to Lisa<svg class="pen-rule" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true"><use href="#ink"/></svg>
+<svg class="pen-nib" viewBox="0 0 40 40" aria-hidden="true"><use href="#nib"/></svg></span>
 </button>
 </article>
 <footer><a href="#home" aria-label="Studio Macaya"><svg class="mark" viewBox="0 0 70 54"><use href="#mark"/></svg></a><span>© 2026 Studio Macaya</span><span>matter - design - form</span></footer>
