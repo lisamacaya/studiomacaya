@@ -20,6 +20,12 @@
   to = "/review/index.html"
   status = 200
 
+# Keep the standalone light study separate from the homepage.
+[[redirects]]
+  from = "/light"
+  to = "/light/index.html"
+  status = 200
+
 # SPA client-side routing fallback
 [[redirects]]
   from = "/*"
@@ -29,5 +35,10 @@
 # The review gallery is available by direct link only.
 [[headers]]
   for = "/review/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noimageindex"
+
+[[headers]]
+  for = "/light/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noimageindex"
