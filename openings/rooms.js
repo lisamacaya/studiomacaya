@@ -10,7 +10,6 @@ let portraitSeen = false
 // Sample the lit photograph twice. The first layer lights the room; this
 // masked copy lets the shade illuminate just ahead of the reflected light.
 const shadeLight = lit.cloneNode()
-shadeLight.src = images.end
 shadeLight.className = 'shade-light'
 shadeLight.style.opacity = '0'
 lit.after(shadeLight)
@@ -48,6 +47,8 @@ export default function updateRooms(bounds, dt) {
   }
 
   // One continuous position also lets a click reverse a fade in progress.
+  if (!lightOn && dimmer === 0) return
+  if (!lit.naturalWidth || !scenes[2].base.naturalWidth) return
   const target = Number(lightOn)
   const step = dt / (manual ? .72 : 1.85)
   if (paused) dimmer = target

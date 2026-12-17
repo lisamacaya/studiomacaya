@@ -2,6 +2,12 @@
 const root = document.documentElement
 if (!root.classList.contains('arriving')) return
 const { el, base, shade } = scenes[0]
+// The lens never samples more than 640px. Start with that small image while
+// the full photograph and its shadow load behind the opaque opening.
+const lensLink = [...document.querySelectorAll('[data-lens]')].find(link => matchMedia(link.media).matches)
+const source = lensLink ? new Image() : base
+if (lensLink) source.src = lensLink.href
+scenes[0].covered = !!lensLink
 const overlay = document.createElement('canvas')
 const ctx = overlay.getContext('2d')
 const title = $('#home h1')
@@ -15,6 +21,8 @@ let finished = false
 function finish() {
   if (finished) return
   finished = true
+  scenes[0].covered = false
+  frame()
   listeners.abort()
   clearTimeout(timeout)
   cancelAnimationFrame(request)
@@ -34,10 +42,14 @@ function render(now) {
   start ??= now
   const progress = (now - start) / duration
   if (progress >= 1 || paused || window.scrollY > 4) return finish()
+  if (scenes[0].covered && progress >= .30) {
+    scenes[0].covered = false
+    frame()
+  }
   const { width, height } = overlay
   ctx.clearRect(0, 0, width, height)
   ctx.save()
-  paintOpening({ ctx, width, height, progress, mobile: phone.matches, base, shade })
+  paintOpening({ ctx, width, height, progress, mobile: phone.matches, base: source, shade })
   ctx.restore()
   const intro = fade(progress, 0, .16)
   el.style.opacity = String(intro)
@@ -55,10 +67,16 @@ document.addEventListener('focusin', finish, options)
 toggle.addEventListener('click', finish, options)
 quiet.addEventListener('change', finish, options)
 window.addEventListener('resize', () => { if (size && size !== el.offsetWidth) finish() }, options)
-Promise.all([base.decode(), shade.decode(), document.fonts.ready]).then(() => {
+const ready = lensLink ? source.decode() : Promise.all([base.decode(), shade.decode()])
+Promise.all([ready, document.fonts.ready]).then(() => {
   if (finished || !ctx || document.hidden || paused || scrollY > 4) return finish()
+  if (lensLink && !base.naturalWidth) {
+    el.style.background = `url("${source.src}") 50% 60% / ${phone.matches ? '100% 100%' : 'cover'} no-repeat`
+    base.addEventListener('load', () => el.style.removeProperty('background'), { once: true })
+  }
   size = el.offsetWidth
-  const scale = Math.min(devicePixelRatio, Math.sqrt(1150000 / (size * el.offsetHeight)))
+  const scale = lensLink ? Math.min(1, 640 / Math.max(size, el.offsetHeight))
+    : Math.min(devicePixelRatio, Math.sqrt(1150000 / (size * el.offsetHeight)))
   overlay.width = Math.round(size * scale)
   overlay.height = Math.round(el.offsetHeight * scale)
   el.append(overlay)

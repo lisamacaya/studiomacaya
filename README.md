@@ -77,6 +77,12 @@ motion. All six pages share the template in `openings/study.html`.
 `npm run dev` and `npm run build` generate these pages. When the dev server is
 already running, run `node openings/build.mjs` after editing the study.
 
+The build fingerprints the files in `openings/media/` for long-lived browser
+caching. Keep the AVIF and WebP versions of each scene aligned. The two
+`*-lens.webp` files are 640px previews of the desktop and phone opening images.
+The first frames of Eyes Adjusting use these while the full images download.
+The gallery, portrait and lamp load as visitors approach each section.
+
 ## Build
 
 ```bash

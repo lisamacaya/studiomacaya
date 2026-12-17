@@ -1,5 +1,6 @@
 // Build /light/ and the five comparison pages from the same study.
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const out = process.argv.includes('--dist') ? 'dist' : '.'
@@ -19,25 +20,42 @@ function replace(source, replacement) {
 
 // Share the photographic plates across previews. Only the current screen's
 // morning pair needs to download before the first moving frame.
-const assets = join(out, 'light-plates')
+const assets = join(out, 'light-plates/cache')
 mkdirSync(assets, { recursive: true })
-cpSync('public/light/before', join(assets, 'before'), { recursive: true })
-const embedded = page.match(/const images=(\{.*\});/)[1]
-const images = JSON.parse(embedded)
-for (const [key, uri] of Object.entries(images)) {
-  const name = key + '.webp'
-  writeFileSync(join(assets, name), Buffer.from(uri.split(',')[1], 'base64'))
-  images[key] = '/light-plates/' + name
+function publish(name, ...sources) {
+  const content = sources.map(file => readFileSync(file))
+  const hash = createHash('sha256')
+  for (const bytes of content) hash.update(bytes)
+  const id = hash.digest('hex').slice(0, 12)
+  const files = sources.map(file => `${name}-${id}.${file.split('.').pop()}`)
+  files.forEach((file, i) => writeFileSync(join(assets, file), content[i]))
+  return '/light-plates/cache/' + files[0]
 }
-replace(embedded, JSON.stringify(images))
-replace('src="lisa.webp"', 'src="/light/lisa.webp" loading="lazy"')
-page = page.replaceAll('"before/', '"/light-plates/before/')
-replace('before.src=beforeImages[i]', "before.loading=after.loading='lazy';before.src=beforeImages[i]")
+
+// Each AVIF and its WebP fallback share a fingerprint. Updating either
+// changes both URLs, so cached media never needs an extra validation trip.
+const images = {}
+for (const key of ['hero', 'hShade', 'phone', 'pShade', 'end', 'dark', 0, 1, 2, 3, 4, 5]) {
+  images[key] = publish(key, `openings/media/${key}.avif`, `openings/media/${key}.webp`)
+}
+replace('/* image paths */{}', JSON.stringify(images))
+replace('/light/lisa.webp', publish('lisa', 'public/light/lisa.webp'))
+page = page.replace(/"before\/([a-z-]+)\.webp"/g, (_, name) =>
+  JSON.stringify(publish(name, `public/light/before/${name}.webp`)))
+replace('/light-plates/grain.png', publish('grain', 'openings/media/grain.png'))
 const mobile = '(orientation:portrait) and (max-width:760px)'
+const fonts = ['regular', 'italic'].map(name => {
+  const url = publish(name, `openings/media/${name}.woff2`)
+  replace(`/light-plates/${name}.woff2`, url)
+  return `<link rel="preload" as="font" href="${url}" type="font/woff2" crossorigin>`
+})
 const preload = ['hero', 'hShade', 'phone', 'pShade'].map((key, i) =>
-  `<link rel="preload" as="image" fetchpriority="high" href="${images[key]}" media="${i<2?'not all and ':''}${mobile}">`
-).join('\n')
-replace('<style>', preload + '\n<style>\n' + read('entrance.css'))
+  `<link rel="preload" as="image" type="image/avif" fetchpriority="high" href="${images[key]}" media="${i<2?'not all and ':''}${mobile}">`
+)
+const lens = ['hero', 'phone'].map((key, i) =>
+  `<link rel="preload" as="image" data-lens fetchpriority="high" href="${publish(key+'-lens', 'openings/media/'+key+'-lens.webp')}" media="${i?'':'not all and '}${mobile}">`
+)
+replace('<style>', fonts.join('\n') + '\n<!-- preload -->\n<style>\n' + read('entrance.css'))
 replace('<body>', `<body>
 <script>
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
@@ -56,6 +74,7 @@ for (const [key, name, duration, tone] of variants) {
   const effect = read(key + '.js').replace('export default ', '')
   const script = `;(() => {\nconst duration = ${duration}\n${effect}\n${runner}\n})()`
   const study = page.replace('/* entrance */', () => script)
+    .replace('<!-- preload -->', (key === 'focus' ? lens : preload).join('\n'))
     .replace('<html lang="en">', `<html lang="en" data-opening="${key}" style="--tone:${tone}">`)
   const preview = study
     .replace('/* room setup */', '')

@@ -73,3 +73,9 @@
   for = "/light-*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noimageindex"
+
+# Only content-fingerprinted light study assets use long-lived caching.
+[[headers]]
+  for = "/light-plates/cache/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
