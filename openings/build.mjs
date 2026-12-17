@@ -2,9 +2,25 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { transformSync } from 'esbuild'
 
 const out = process.argv.includes('--dist') ? 'dist' : '.'
 const read = name => readFileSync(join('openings', name), 'utf8')
+// Keep critical code inline so a second round trip never blocks the opening.
+function compact(html) {
+  return html.replace(/<(style|script)>([\s\S]*?)<\/\1>/g, (_, tag, source) => {
+    const js = tag === 'script'
+    const { code } = transformSync(source, {
+      loader: js ? 'js' : 'css',
+      target: 'esnext',
+      charset: 'utf8',
+      minifyWhitespace: true,
+      minifyIdentifiers: js,
+      minifySyntax: js,
+    })
+    return `<${tag}>${code}</${tag}>`
+  })
+}
 const variants = [
   ['threshold', 'Threshold', 2900, '#858182'],
   ['dawn', 'First Light', 2550, '#797883'],
@@ -80,13 +96,13 @@ for (const [key, name, duration, tone] of variants) {
     .replace('/* room setup */', '')
     .replace(lamp[0], lamp[1])
     .replace('Studio Macaya · Interior Design in Vancouver, Washington', 'Studio Macaya · ' + name)
-  writeFileSync(join(dir, 'index.html'), preview)
+  writeFileSync(join(dir, 'index.html'), compact(preview))
 
   // Keep the original comparison motion intact when iterating on the primary study.
   if (key === 'focus') {
-    const primary = study
+    const primary = compact(study
       .replace('/* room setup */', () => rooms + '\n')
-      .replace(lamp[0], ' updateRooms(bounds[1], dt)')
+      .replace(lamp[0], ' updateRooms(bounds[1], dt)'))
     mkdirSync(join(out, 'light'), { recursive: true })
     writeFileSync(join(out, 'light/index.html'), primary)
     // Vite resolves extensionless /light differently from /light/.

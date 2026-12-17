@@ -89,3 +89,7 @@ export default function paintOpening({ ctx, width, height, progress: p, mobile, 
   ctx.globalAlpha = 1 - fade(p, .39, 1)
   ctx.drawImage(mix.canvas, 0, 0, width, height)
 }
+
+paintOpening.prepare = (base, width, height, mobile) => {
+  lens = makeLens(base, width, height, mobile)
+}

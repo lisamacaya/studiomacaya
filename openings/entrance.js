@@ -79,6 +79,10 @@ Promise.all([ready, document.fonts.ready]).then(() => {
     : Math.min(devicePixelRatio, Math.sqrt(1150000 / (size * el.offsetHeight)))
   overlay.width = Math.round(size * scale)
   overlay.height = Math.round(el.offsetHeight * scale)
+  paintOpening.prepare?.(source, overlay.width, overlay.height, phone.matches)
   el.append(overlay)
   request = requestAnimationFrame(render)
+  // Eyes Adjusting stays opaque during the first 750 ms. Use the gap
+  // after its first paint to prepare the moving shadows behind it.
+  if (lensLink) requestAnimationFrame(() => setTimeout(prepareLight, 0))
 }).catch(finish)

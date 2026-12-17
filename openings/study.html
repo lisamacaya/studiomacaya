@@ -278,14 +278,19 @@ function tree(size,spread){
  limb(size*.08,size*.07,size*.211,.89,4);
  out.filter='blur('+spread/2+'px)';out.drawImage(c.canvas,0,0);return out.canvas
 }
-const trees=[tree(720,3.5),tree(750,11),tree(680,5.5)];
-const dust=Array.from({length:106},()=>[rand(),rand(),rand(),rand()]);
+let trees,dust;
+function prepareLight(){
+ if(trees)return;
+ // The dust shares the branch generator's seed. Keep their order stable.
+ trees=[tree(720,3.5),tree(750,11),tree(680,5.5)];
+ dust=Array.from({length:106},()=>[rand(),rand(),rand(),rand()]);
+}
 const rooms=[['Casa Almendra','Living room'],['Apartamento Roble','Kitchen'],['Villa Musgo','Bedroom'],['Estudio Norte','Reading corner'],['Casa Piedra','Bathroom'],['Loft Arcilla','Dining']];
 const beforeImages=["before/living-room.webp","before/kitchen.webp","before/bedroom.webp","before/reading-corner.webp","before/bathroom.webp","before/dining.webp"];
 const comparison=$('.comparison'), slider=$('#compare');
 const labels=[$('.side.left'),$('.side.right')], veil=gallery.querySelector('.veil');
 let splitWidth=0, labelWidths=[0,0];
-let active=-1,auto=true,elapsed=0;
+let active=-1,auto=true;
 function displaySplit(){
  const percent=slider.valueAsNumber;
  comparison.style.setProperty('--split',percent+'%');
@@ -295,31 +300,63 @@ function displaySplit(){
   label.style.opacity=clamp(((space-5)*splitWidth/100-labelWidths[i])/16);
  });
 }
-// A vertical swipe may start on the range. Wait for horizontal intent before moving the divider.
-let touchStart=null;
-slider.onfocus=()=>{auto=false};
+// The veil moves on the compositor. Scrolling contributes a separate offset.
+// One sine period has the same amplitude and frequency as the canvas clock.
+const period=2*PI/.22;
+const drift=veil.animate(Array.from({length:257},(_,i)=>({
+ transform:'translateX('+9*sin(2*PI*i/256)+'%)'
+})),{duration:period*1000,iterations:Infinity});
+drift.cancel();
+let touchStart=null, inGallery=false, timer=0, started=0, remaining=8400;
+function scheduleRoom(){
+ const running=inGallery&&!paused&&!document.hidden&&auto&&!touchStart&&!comparison.matches(':hover');
+ if(!running&&timer){
+  clearTimeout(timer);
+  timer=0;
+  remaining=max(0,remaining-(performance.now()-started));
+ }else if(running&&!timer){
+  started=performance.now();
+  timer=setTimeout(()=>{
+   timer=0;
+   remaining=8400;
+   choose((active+1)%rooms.length);
+   scheduleRoom();
+  },remaining);
+ }
+}
+function stopRotation(){
+ auto=false;
+ scheduleRoom();
+}
+comparison.addEventListener('pointerenter',scheduleRoom);
+comparison.addEventListener('pointerleave',scheduleRoom);
+slider.onfocus=stopRotation;
+// Wait for horizontal intent. Vertical swipes should scroll the page.
 slider.onpointerdown=e=>{
- if(e.pointerType==='touch')touchStart={x:e.clientX,y:e.clientY,value:slider.value};
- else auto=false;
+ if(e.pointerType==='touch'){
+  touchStart={x:e.clientX,y:e.clientY,value:slider.value};
+  scheduleRoom();
+ }else stopRotation();
 };
 slider.onpointermove=e=>{
  if(!touchStart)return;
  const dx=Math.abs(e.clientX-touchStart.x);
  if(dx>6&&dx>Math.abs(e.clientY-touchStart.y)){
   touchStart=null;
-  auto=false;
+  stopRotation();
   displaySplit();
  }
 };
 slider.onpointercancel=()=>{
  if(touchStart)slider.value=touchStart.value;
  touchStart=null;
+ scheduleRoom();
  displaySplit();
 };
-slider.onpointerup=()=>{touchStart=null;auto=false;displaySplit()};
+slider.onpointerup=()=>{touchStart=null;stopRotation();displaySplit()};
 slider.oninput=()=>{
  if(touchStart)return;
- auto=false;
+ stopRotation();
  displaySplit();
 };
 new ResizeObserver(()=>{
@@ -348,10 +385,9 @@ function loadRoom(index,priority){
  loadImage(after,images[index]);
 }
 function choose(idx,user=false){
- if(user)auto=false;
- if(user)loadRoom(idx,'high');
+ if(user){stopRotation();loadRoom(idx,'high')}
  if(idx===active)return;
- active=idx;elapsed=0;
+ active=idx;
  projects.forEach(({before,after,btn},i)=>{
   for(const img of [before,after]){
    img.classList.toggle('active',i===idx);
@@ -373,7 +409,22 @@ function fitScene(s){
   const {el,c,i,shade,base}=s, portrait=i===0&&phone.matches;
   if(!i){
    const a=portrait?'phone':'hero', b=portrait?'pShade':'hShade';
-   if(a!==s.name){s.name=a;base.onload=shade.onload=frame;loadImage(base,images[a]);loadImage(shade,images[b])}
+   if(a!==s.name){
+    s.name=a;
+    s.shadeReady=false;
+    s.plate=null;
+    base.onload=frame;
+    shade.onload=async()=>{
+     // Decode the second exposure before a visible frame needs to draw it.
+     try{await shade.decode()}catch{if(!shade.naturalWidth)return}
+     if(s.name!==a)return;
+     s.shadeReady=true;
+     frame();
+    };
+    base.fetchPriority=shade.fetchPriority='high';
+    loadImage(base,images[a]);
+    loadImage(shade,images[b]);
+   }
   }
   const width=el.offsetWidth,height=el.offsetHeight;
   if(!width||!height)return;
@@ -383,6 +434,7 @@ function fitScene(s){
   const w=Math.round(width*scale),h=Math.round(height*scale);
   if(s.portrait===portrait&&c.canvas.width===w&&c.canvas.height===h)return;
   c.canvas.width=w;c.canvas.height=h;
+  s.plate=null;
   if(i!==2)s.mask=buffer(Math.round(520*w/max(w,h)),Math.round(520*h/max(w,h)));
   s.portrait=portrait;
 
@@ -458,11 +510,13 @@ function particles(s,p,glow){
 }
 function paint(s,b){
  const {i,c,mask,el,shade,base,portrait}=s,{width:w,height:h}=c.canvas;
- if(!i&&s.covered)return;
- const p=i===0?clamp(-b.top/b.height):clamp((innerHeight-b.top)/(innerHeight+b.height));
- if(!base.naturalWidth||(!i&&!shade.naturalWidth))return;
+ // Load, scroll and entrance callbacks wake the renderer once it can paint.
+ if(s.covered||!base.naturalWidth||(!i&&!s.shadeReady))return false;
  c.setTransform(1,0,0,1,0,0);
  c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);
+ if(i===2&&glow===0)return false;
+ prepareLight();
+ const p=i===0?clamp(-b.top/b.height):clamp((innerHeight-b.top)/(innerHeight+b.height));
  if(i===2){
   if(!paused){
    const z=clamp(.34+.16*sin(.19*t)+.23*cos(.29*t)+.45*(1-p));
@@ -472,26 +526,49 @@ function paint(s,b){
    a.addColorStop(0,'rgba(255,139,62,'+(z*.105*glow)+')');a.addColorStop(1,'rgba(255,126,48,0)');
    c.fillStyle=a;c.fillRect(0,0,w,h)
   }
-  particles(s,p,glow);return
+  particles(s,p,glow);return true
  }
  sunlight(s,paused?.16:p);
  if(i===1){
   c.fillStyle='rgba(48,26,10,.24)';
   c.fillRect(0,0,w,h);
  }else{
-  const f=max(w/shade.naturalWidth,h/shade.naturalHeight),dw=portrait?w:shade.naturalWidth*f,dh=portrait?h:shade.naturalHeight*f;
-  c.drawImage(shade,(w-dw)*.5,(h-dh)*.6,dw,dh);
+  // The mask moves every frame but the photograph behind it does not.
+  if(!s.plate){
+   const plate=buffer(w,h);
+   const f=max(w/shade.naturalWidth,h/shade.naturalHeight),dw=portrait?w:shade.naturalWidth*f,dh=portrait?h:shade.naturalHeight*f;
+   plate.drawImage(shade,(w-dw)*.5,(h-dh)*.6,dw,dh);
+   s.plate=plate.canvas;
+  }
+  c.drawImage(s.plate,0,0);
  }
  c.globalCompositeOperation='destination-in';c.drawImage(mask.canvas,0,0,w,h);
  c.globalCompositeOperation='source-over';particles(s,p,1);
  if(!i)el.style.transform=paused?'none':'translate3d(0,'+(100*p*.19)+'%,0) scale('+(1+p*.039)+')';
+ return true
 }
 let glow=0,lightOn=false,manual=false;
 /* room setup */function setLamp(v){
  lightOn=v;lamp.setAttribute('aria-pressed',v);frame()
 }
 lamp.onclick=()=>{manual=true;setLamp(!lightOn)};
-let bounds, gb, layoutChanged=true;
+let bounds, layoutChanged=true, sleeping=false;
+function syncGallery(gb){
+ inGallery=isVisible(gb);
+ if(paused){
+  drift.cancel();
+  veil.style.removeProperty('translate');
+  if(inGallery)veil.style.transform='translateX('+(9*sin(.22*t)+5*(gb.top/innerHeight))+'%)';
+ }else if(inGallery&&!document.hidden){
+  veil.style.removeProperty('transform');
+  veil.style.translate=(5*gb.top/innerHeight)+'%';
+  if(drift.playState!=='running'){
+   drift.currentTime=t*1000;
+   drift.play();
+  }
+ }else if(drift.playState==='running')drift.pause();
+ scheduleRoom();
+}
 function updateLayout(){
  layoutChanged=true;
  frame();
@@ -500,12 +577,14 @@ function draw(now){
  raf=0;
  if(document.hidden)return;
  if(!paused&&!changed&&now-last<32){raf=requestAnimationFrame(draw);return}
- const dt=min(.09,(now-last)/1000);last=now;changed=false;
- if(!paused)t+=dt;
+ const gap=(now-last)/1000,dt=min(.09,gap);last=now;changed=false;
+ if(!paused)t+=sleeping?gap:dt;
+ sleeping=false;
  if(layoutChanged){
   layoutChanged=false;
   bounds=scenes.map(s=>s.el.parentElement.getBoundingClientRect());
-  gb=gallery.getBoundingClientRect();
+  const gb=gallery.getBoundingClientRect();
+  syncGallery(gb);
   prepareSections(bounds,gb);
  }
  if(!manual){
@@ -515,20 +594,31 @@ function draw(now){
  }
 /* lamp start */ glow=paused?+lightOn:glow+(+lightOn-glow)*(1-Math.exp(-dt*2.16));
  lit.style.opacity=(glow*(.969+.021*sin(t*.467)+.008*cos(t*.973))).toFixed(4);/* lamp end */
- scenes.forEach((s,i)=>{if(isVisible(bounds[i]))paint(s,bounds[i])});
- if(isVisible(gb)){
-  veil.style.transform='translateX('+(9*sin(.22*t)+5*(gb.top/innerHeight))+'%)';
-  if(!paused&&auto&&!touchStart&&!comparison.matches(':hover')){elapsed+=dt;if(elapsed>8.4)choose((active+1)%rooms.length)}
+ let needsFrame=false;
+ for(const s of scenes){
+  if(!isVisible(bounds[s.i]))continue;
+  if(paint(s,bounds[s.i]))needsFrame=true;
  }
- if(!paused&&!raf)raf=requestAnimationFrame(draw)
+ if(!paused&&!raf){
+  if(needsFrame)raf=requestAnimationFrame(draw);
+  else sleeping=true;
+ }
 }
 function setPause(v){
  paused=v;toggle.setAttribute('aria-pressed',v);toggle.setAttribute('aria-label',v?'Play motion':'Pause motion');
- document.documentElement.style.scrollBehavior=v?'auto':'smooth';frame()
+ document.documentElement.style.scrollBehavior=v?'auto':'smooth';updateLayout()
 }
 toggle.onclick=()=>setPause(!paused);quiet.addEventListener('change',e=>setPause(e.matches));
 window.addEventListener('scroll',updateLayout,{passive:true});window.addEventListener('resize',fit);
-document.addEventListener('visibilitychange',updateLayout);const sceneResize=new ResizeObserver(fit);scenes.forEach(s=>sceneResize.observe(s.el));
+document.addEventListener('visibilitychange',()=>{
+ sleeping=false;
+ if(document.hidden){
+  if(drift.playState==='running')drift.pause();
+  scheduleRoom();
+ }
+ updateLayout();
+});
+const sceneResize=new ResizeObserver(fit);scenes.forEach(s=>sceneResize.observe(s.el));
 const layoutResize=new ResizeObserver(updateLayout);
 for(const section of $$('main>section'))layoutResize.observe(section);
 setPause(paused);fit();
