@@ -50,7 +50,19 @@ h1 span{display:block;margin-left:-.018em}
 h2{font-size:clamp(51px,5.25vw,102px);line-height:.93;letter-spacing:-.042em;margin:0 0 .61em -.023em}
 h2 i{letter-spacing:-.045em}
 .work{padding:clamp(85px,8vw,160px) var(--space);display:grid;grid-template-columns:45% 47%;gap:8%;align-items:center;background:#f1ebdf}
-.gallery{position:relative;aspect-ratio:.8;overflow:hidden;background:#85654e}
+.comparison{position:relative;aspect-ratio:.8;overflow:hidden;background:#85654e;isolation:isolate;--split:34%}
+.before-view{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.comparison:after{content:"";position:absolute;inset:0 0 auto;height:24%;pointer-events:none;background:linear-gradient(#20160f80,transparent)}
+.side{position:absolute;top:5%;z-index:1;color:white;font:500 clamp(10px,.8vw,14px) Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em;text-shadow:0 1px 4px #261f18a8}
+.side.left{left:5%}
+.side.right{right:5%}
+.divider{position:absolute;inset:0 auto 0 var(--split);width:2px;transform:translateX(-50%);background:#fff9ef;box-shadow:0 0 4px #2c160734;z-index:1}
+.grip{position:absolute;left:clamp(24px,var(--split),100% - 24px);top:50%;transform:translate(-50%,-50%);width:44px;height:44px;color:var(--ink);background:var(--paper);box-shadow:0 2px 12px #210e0426;border-radius:50%;z-index:1}
+.comparison input{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;padding:0;margin:0;border:0;opacity:0;cursor:ew-resize;touch-action:pan-y pinch-zoom}
+.comparison input::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:44px}
+.comparison input::-moz-range-thumb{width:1px;height:44px;border:0}
+.comparison input:focus-visible~.grip{outline:2px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 6px var(--paper)}
+.gallery figcaption{margin-top:12px;font-size:clamp(12px,.9vw,15px);color:#685643;line-height:1.45}
 .gallery img{position:absolute;display:block;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s ease;filter:saturate(.8) contrast(1.04)}
 .gallery img.active{opacity:1}
 .gallery .veil{background:linear-gradient(112deg,#2d180e42,transparent 38%,transparent 69%,#3a271638 71%,#3a271635 75%,transparent 76%);inset:-15%;width:130%;height:130%;mix-blend-mode:multiply}
@@ -126,7 +138,8 @@ h1{font-size:min(23vw,10.6svh);line-height:.75}
 .work h2{margin-bottom:0;font-size:clamp(36px,11.2vw,70px)}
 .work article p{margin:-21px 0 -10px}
 .work .kicker{margin-bottom:-19px}
-.gallery{order:2;aspect-ratio:1.05}
+.gallery{order:2}
+.comparison{aspect-ratio:1.05}
 #projects{order:3;margin-top:-12px}
 #projects button{padding:.39em 0;font-size:27px}
 #projects small{font-size:12px}
@@ -172,7 +185,17 @@ footer a:last-child{margin-right:0}
 <p>Perhaps it’s the way the light falls across the floor. The curve of a chair. A color you hadn’t realized you loved.</p>
 <div id="projects"></div>
 </article>
-<figure class="gallery"><div class="veil"></div><div class="grain"></div></figure>
+<figure class="gallery">
+<div class="comparison">
+<div class="after-view"></div><div class="before-view"></div>
+<div class="veil"></div><div class="grain"></div>
+<span class="side left" aria-hidden="true">Before</span><span class="side right" aria-hidden="true">After</span>
+<input id="compare" type="range" min="0" max="100" value="34" aria-label="Compare before and after" aria-describedby="comparison-note">
+<div class="divider" aria-hidden="true"></div>
+<svg class="grip" aria-hidden="true" viewBox="0 0 44 44"><path d="M18 17l-5 5 5 5m8-10 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+</div>
+<figcaption id="comparison-note">The before views are AI-generated illustrations.</figcaption>
+</figure>
 </section>
 <section class="lisa" id="lisa">
 <figure><div class="scene"><img alt="A worn brass handle on a wooden drawer"><canvas></canvas></div><div class="grain"></div></figure>
@@ -243,21 +266,74 @@ function tree(size,spread){
 const trees=[tree(720,3.5),tree(750,11),tree(680,5.5)];
 const dust=Array.from({length:106},()=>[rand(),rand(),rand(),rand()]);
 const rooms=[['Casa Almendra','Living room'],['Apartamento Roble','Kitchen'],['Villa Musgo','Bedroom'],['Estudio Norte','Reading corner'],['Casa Piedra','Bathroom'],['Loft Arcilla','Dining']];
+const beforeImages=["before/living-room.webp","before/kitchen.webp","before/bedroom.webp","before/reading-corner.webp","before/bathroom.webp","before/dining.webp"];
+const comparison=$('.comparison'), slider=$('#compare');
 let active=-1,auto=true,elapsed=0;
+function displaySplit(){
+ const percent=slider.valueAsNumber;
+ comparison.style.setProperty('--split',percent+'%');
+ slider.setAttribute('aria-valuetext',percent+'% before, '+(100-percent)+'% after');
+ for(const [label,space] of [[$('.side.left'),percent],[$('.side.right'),100-percent]]){
+  label.style.opacity=clamp(((space-5)*comparison.clientWidth/100-label.offsetWidth)/16);
+ }
+}
+// A vertical swipe may start on the range. Wait for horizontal intent before moving the divider.
+let touchStart=null;
+slider.onfocus=()=>{auto=false};
+slider.onpointerdown=e=>{
+ if(e.pointerType==='touch')touchStart={x:e.clientX,y:e.clientY,value:slider.value};
+ else auto=false;
+};
+slider.onpointermove=e=>{
+ if(!touchStart)return;
+ const dx=Math.abs(e.clientX-touchStart.x);
+ if(dx>6&&dx>Math.abs(e.clientY-touchStart.y)){
+  touchStart=null;
+  auto=false;
+  displaySplit();
+ }
+};
+slider.onpointercancel=()=>{
+ if(touchStart)slider.value=touchStart.value;
+ touchStart=null;
+ displaySplit();
+};
+slider.onpointerup=()=>{touchStart=null;auto=false;displaySplit()};
+slider.oninput=()=>{
+ if(touchStart)return;
+ auto=false;
+ displaySplit();
+};
+new ResizeObserver(displaySplit).observe(comparison);
+const projects=rooms.map(([title,subtitle],i)=>{
+ const before=new Image(),after=new Image(),btn=document.createElement('button');
+ before.src=beforeImages[i];after.src=images[i];
+ before.alt=title+' · '+subtitle+' before (illustration)';after.alt=title+' · '+subtitle+' after';
+ $('.before-view').append(before);$('.after-view').append(after);
+ btn.innerHTML=title+'<small>'+subtitle+'</small>';
+ $('#projects').append(btn);
+ btn.onclick=()=>{
+  choose(i,true);
+  if(gallery.getBoundingClientRect().bottom<gallery.offsetHeight*.56)gallery.scrollIntoView({block:'start'});
+ };
+ btn.onpointerenter=e=>{if(e.pointerType==='mouse')choose(i,true)};
+ return {before,after,btn};
+});
 function choose(idx,user=false){
  if(user)auto=false;
  if(idx===active)return;
  active=idx;elapsed=0;
- rooms.forEach(([_,__,img,btn],i)=>{
-  img.classList.toggle('active',i===idx);img.setAttribute('aria-hidden',i!==idx);btn.setAttribute('aria-pressed',i===idx)
- })
+ projects.forEach(({before,after,btn},i)=>{
+  for(const img of [before,after]){
+   img.classList.toggle('active',i===idx);
+   img.setAttribute('aria-hidden',i!==idx);
+  }
+  btn.setAttribute('aria-pressed',i===idx);
+ });
+ slider.setAttribute('aria-label','Compare before and after for '+rooms[idx].join(', '));
+ slider.value=slider.defaultValue;
+ displaySplit();
 }
-rooms.forEach(row=>{
- const [title,subtitle]=row,i=rooms.indexOf(row),img=new Image(),btn=document.createElement('button');
- img.src=images[i];img.alt=subtitle+' · '+title;btn.innerHTML=title+'<small>'+subtitle+'</small>';row.push(img,btn);
- gallery.insertBefore(img,gallery.querySelector('.veil'));$('#projects').append(btn);
- btn.onclick=()=>{choose(i,true);if(gallery.getBoundingClientRect().bottom<gallery.offsetHeight*.56)gallery.scrollIntoView({block:'start'})};btn.onpointerenter=e=>{if(e.pointerType==='mouse')choose(i,true)}
-});
 choose(0);
 const scenes=$$('.scene').map((el,i)=>({el,i,c:el.querySelector('canvas').getContext('2d'),base:el.querySelector('img'),shade:new Image()}));
 const isVisible=b=>b.bottom>0&&b.top<innerHeight;
@@ -360,7 +436,7 @@ function draw(now){
  scenes.forEach((s,i)=>{if(isVisible(bounds[i]))paint(s,bounds[i])});
  if(isVisible(gb)){
   gallery.querySelector('.veil').style.transform='translateX('+(9*sin(.22*t)+5*(gb.top/innerHeight))+'%)';
-  if(!paused&&auto){elapsed+=dt;if(elapsed>8.4)choose((active+1)%rooms.length)}
+  if(!paused&&auto&&!touchStart&&!comparison.matches(':hover')){elapsed+=dt;if(elapsed>8.4)choose((active+1)%rooms.length)}
  }
  if(!paused&&!raf)raf=requestAnimationFrame(draw)
 }
