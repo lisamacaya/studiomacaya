@@ -10,8 +10,6 @@ if (lensLink) source.src = lensLink.dataset.src
 scenes[0].covered = !!lensLink
 const overlay = document.createElement('canvas')
 const ctx = overlay.getContext('2d', { alpha: !lensLink })
-const title = $('#home h1')
-const line = $('#home .heading p')
 const locationLine = $('#home .homebase')
 const listeners = new AbortController()
 const options = { signal: listeners.signal, passive: true }
@@ -30,7 +28,7 @@ function finish() {
   overlay.remove()
   paintOpening.dispose?.()
   el.style.removeProperty('opacity')
-  for (const element of [title, line, locationLine]) element.style.removeProperty('opacity')
+  locationLine.style.removeProperty('opacity')
 }
 
 function fade(p, from, to) {
@@ -54,8 +52,6 @@ function render(now) {
   ctx.restore()
   const intro = fade(progress, 0, .16)
   el.style.opacity = String(intro)
-  title.style.opacity = String(.86 + .14 * fade(progress, .18, .58))
-  line.style.opacity = String(fade(progress, .42, .82))
   locationLine.style.opacity = String(fade(progress, .58, .92))
   request = requestAnimationFrame(render)
 }
@@ -65,7 +61,6 @@ window.addEventListener('scroll', () => { if (scrollY > 4) finish() }, options)
 window.addEventListener('pagehide', finish, options)
 document.addEventListener('visibilitychange', () => { if (document.hidden) finish() }, options)
 document.addEventListener('focusin', finish, options)
-toggle.addEventListener('click', finish, options)
 quiet.addEventListener('change', finish, options)
 window.addEventListener('resize', () => { if (size && size !== el.offsetWidth) finish() }, options)
 const ready = lensLink ? source.decode() : Promise.all([base.decode(), shade.decode()])
