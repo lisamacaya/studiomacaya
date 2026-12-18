@@ -70,8 +70,9 @@ cp .env.example .env.local
 
 ## Homepage and inquiries
 
-The homepage uses the Eyes Adjusting entrance and the portrait and lamp motion
-from `openings/rooms.js`. Edit `openings/study.html` for the shared page. The
+The homepage and all four opening previews use the Eyes Adjusting entrance
+and Still lighting. The window shadows stay fixed while the foliage moves
+slightly. The portrait and lamp transitions live in `openings/rooms.js`. Edit `openings/study.html` for the shared page. The
 root `index.html` is generated. The previous React homepage is still available
 at `/original.html` in local development.
 
@@ -81,7 +82,7 @@ sets the form action to `/api/inquiry`. The Netlify fallback build keeps the
 previous form definition in `public/__forms.html`.
 
 Local development, `/light/` and the five `/light-*/` comparison pages use
-a local draft download. The comparison pages keep their original motion.
+a local draft download. The five older entrance studies keep their original motion.
 
 `npm run dev` and `npm run build` generate these pages. When the dev server is
 already running, run `node openings/build.mjs` after editing the study.
@@ -96,8 +97,9 @@ The gallery, portrait and lamp load as visitors approach each section.
 
 Still Air starts the olive cuttings moving as the opening sharpens.
 `openings/cuttings.js` listens for stronger turns in the outdoor shadows
-and plays a smaller response after half a second. Add `?gusts=off` to
-compare the opening and return motion alone. Reduced motion keeps the photo still.
+and plays a smaller response after half a second. Still lighting stays below
+that threshold. Tapping the vase still moves the branches. Reduced motion
+keeps the photo still.
 The build bundles `openings/sprigs.js` and `openings/leaf-motion.js` into a
 fingerprinted worker. The worker separates the branches and their shadows
 from the selected photo. If either olive crop changes, check the masks and

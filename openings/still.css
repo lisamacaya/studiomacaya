@@ -1,0 +1,9 @@
+/* The window stays put. Lisa's three leaf layers move as one branch. */
+[data-light="still"] .gallery .veil{opacity:.5}
+[data-light="still"] .bough{opacity:.38;animation-name:still-branch}
+[data-light="still"] .sprig,[data-light="still"] .bough::after{animation:none}
+@keyframes still-branch{
+  0%,100%{transform:rotate(0)}
+  22%{transform:rotate(.14deg)}
+  68%{transform:rotate(-.11deg)}
+}

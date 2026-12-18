@@ -668,29 +668,43 @@ function prepareSections(bounds,gb){
   fitScene(s);
  }
 }
+// The Still studies share a small air movement. Only foliage moves in the light.
+function stillAir(time){
+ return paused?0:.15*(.26*sin(time*.63)+.14*sin(time*1.05))
+}
 function sunlight(s,p){
  const {i,mask:m,portrait}=s,{width:w,height:h}=m.canvas;
  m.setTransform(w,0,0,h,0,0);m.clearRect(0,0,1,1);
- const wind=sin(.92*t)+.65*sin(1.51*t-.85)+.27*sin(2.38*t+.5),drift=.112*sin(t*.158)+.035*sin(t*.317);
+ const still=document.documentElement.dataset.light==='still'&&i===0;
+ const wind=still?stillAir(t):sin(.92*t)+.65*sin(1.51*t-.85)+.27*sin(2.38*t+.5),drift=.112*sin(t*.158)+.035*sin(t*.317);
  s.onWind?.(wind,t);
- let y=i?-.31+.32*sin(.197*t)+p*.48:portrait?-.14+drift-.43*p:-.39+drift-.65*p;
+ let y=still?(portrait?-.14:-.39):i?-.31+.32*sin(.197*t)+p*.48:portrait?-.14+drift-.43*p:-.39+drift-.65*p;
  let slope=i?.7:portrait?.46:.777;
  const sn=slope, length=1/(1+sn*sn);
  const g=m.createLinearGradient(0,y,-sn*length,y+length);
  const softWindow=i===0&&!s.shade;
  const feather=softWindow ? .057 : i?.034:.029;
  const stripe=i?.465:portrait?.7:1.061;
- const ramp=[[0,.96],[.03,.93],[.03+feather,.035],[stripe-(softWindow ? .072 : .046),.035],[stripe-.022,.9],[stripe+.017,.93],[stripe+feather+.016,.04],[stripe+.252,.04],[stripe+.309,.94]];
- const shadeStrength=softWindow ? .63 : 1;
+ const ramp=still
+  ? [[0,.96],[.01,.93],[.114,.035],[stripe-.092,.035],[stripe-.01,.78],[stripe+.007,.79],[stripe+.096,.035],[stripe+.25,.035],[stripe+.35,.86]]
+  : [[0,.96],[.03,.93],[.03+feather,.035],[stripe-(softWindow ? .072 : .046),.035],[stripe-.022,.9],[stripe+.017,.93],[stripe+feather+.016,.04],[stripe+.252,.04],[stripe+.309,.94]];
+ const shadeStrength=softWindow ? .63*(still ? .5 : 1) : 1;
  for(const [k,a] of ramp)g.addColorStop(k/1.5,'rgba(0,0,0,'+a*shadeStrength+')');
  m.save();m.translate(0,-y*.5);m.scale(1.5,1.5);m.fillStyle=g;m.fillRect(-1,-1,3,3);m.restore();
  for(let k=0;k<3;k++){
   m.save();
   const side=k===2, sz=(portrait?.67:1.03)*[.8,1.21,.86][k],cw=sz*max(1,h/w),ch=sz*max(1,w/h);
   let x=side?1.25: k===1?-.42:-.26, z=side?1.21:k===1?-.6:-.29;
-  x+=.07*sin(.114*t+k)+.016*wind*(k-1)-p*.14;
-  z+=.034*sin(.47*t+1.2*k)+drift*.65-p*.19;
-  m.translate(x,z);m.scale(cw,ch);m.rotate(.052*sin(t*.65+k*2.2)+.035*wind*(k-.62)+(side?PI:0));m.globalAlpha=[.61,.41,.58][k]*(softWindow ? .78 : 1);
+  if(still){
+   x+=.013*wind;
+   z+=.006*wind;
+  }else{
+   x+=.07*sin(.114*t+k)+.016*wind*(k-1)-p*.14;
+   z+=.034*sin(.47*t+1.2*k)+drift*.65-p*.19;
+  }
+  const turn=still ? (side ? .025 : -.025)*wind : .052*sin(t*.65+k*2.2)+.035*wind*(k-.62);
+  m.translate(x,z);m.scale(cw,ch);m.rotate((side?PI:0)+turn);
+  m.globalAlpha=[.61,.41,.58][k]*(softWindow ? .78 : 1)*(still ? .38 : 1);
   m.drawImage(trees[k],0,0,1,1);m.restore();
  }
 }
@@ -766,7 +780,11 @@ lamp.onclick=()=>{manual=true;setLamp(!lightOn)};
 let bounds, layoutChanged=true, sleeping=false;
 function syncGallery(gb){
  inGallery=isVisible(gb);
- if(paused){
+ if(document.documentElement.dataset.light==='still'){
+  if(drift.playState!=='idle')drift.cancel();
+  veil.style.removeProperty('translate');
+  veil.style.removeProperty('transform');
+ }else if(paused){
   drift.cancel();
   veil.style.removeProperty('translate');
   if(inGallery)veil.style.transform='translateX('+(9*sin(.22*t)+5*(gb.top/innerHeight))+'%)';

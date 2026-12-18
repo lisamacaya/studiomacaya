@@ -182,7 +182,8 @@ for (const [key, name, duration, tone] of variants) {
   // Keep the original comparison motion intact when iterating on the primary study.
   if (key === 'focus') {
     const shared = study
-      .replace('</style>', () => portraitStyle + read('evening.css') + '</style>')
+      .replace('<html ', '<html data-light="still" ')
+      .replace('</style>', () => portraitStyle + read('evening.css') + read('still.css') + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
       .replace('/* entrance */', () => entrance(''))
       .replace(lamp[0], 'needsFrame = updateRooms(bounds[1], bounds[2], now);')

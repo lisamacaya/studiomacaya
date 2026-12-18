@@ -254,17 +254,21 @@ export default function setupEvening(stage) {
       }
       c.clearRect(580,0,1320,900)
       field.clearRect(580,0,1320,900)
-      const wind=sin(t*1.04)+sin(t*.71-1.4)*.58+sin(2.07*t+.3)*.23
-      const push=sin(t*.33)*.7+sin(t*.489)*.38
-      const through=easeLight((1+sin(.384*t+.13))/2)
+      const still=document.documentElement.dataset.light==='still'
+      const wind=still?stillAir(t):sin(t*1.04)+sin(t*.71-1.4)*.58+sin(2.07*t+.3)*.23
+      const push=still?0:sin(t*.33)*.7+sin(t*.489)*.38
+      const through=still ? .5 : easeLight((1+sin(.384*t+.13))/2)
       for(let i=0;i<limbs.length;i++){
         const [image,x,y,angle,k,density]=limbs[i]
-        const phase=t*.94+i*2.7
+        // Opposite pivots bend in the same direction. The shade and ceramic
+        // reflections are sampled from this same softened field.
+        const turn=still ? (x<1415?-.025:.025)*wind :
+          .053*wind+.048*sin(t*.94+i*2.7)+.023*sin(t*2.27+i)
         field.save()
         field.translate(x+15*push,y)
-        field.rotate(angle+.053*wind+.048*sin(phase)+.023*sin(t*2.27+i))
+        field.rotate(angle+turn)
         field.scale(k,k)
-        field.globalAlpha=density
+        field.globalAlpha=density*(still ? .38 : 1)
         field.drawImage(image,-60,-325)
         field.restore()
       }
