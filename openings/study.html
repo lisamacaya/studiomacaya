@@ -187,13 +187,15 @@ nav a{font-size:min(4.85vw,22px)}
 .invite{font-size:min(5.9vw,25px)}
 #begin{font-size:clamp(38px,10.6vw,52px);margin-top:.35em}
 .mark{width:45px}
-.heading{top:clamp(12%,calc(34cqh - 42vw),15%);left:0;width:100%;text-align:center;transform:none}
+/* Leave room for the 44px menu and a 38px gap as the viewport gets shorter. */
+.heading{top:clamp(12%,max(4svh + 82px,34cqh - 42vw),15%);left:0;width:100%;text-align:center;transform:none}
 h1{font-size:min(23vw,10.5cqh);line-height:.75}
 .heading p{font-size:min(5.8vw,2.85cqh);margin-top:3.5cqh}
 .homebase{font-size:clamp(13.2px,3.872vw,17.6px);bottom:2.1%}
 @container (min-aspect-ratio: 1/2){
- header{padding-top:2.6cqh}
- .heading{top:12.7%;isolation:isolate}
+ /* Split the extra 12px so the tagline stays above the branch tips. */
+ header{padding-top:calc(2.6cqh - 4px)}
+ .heading{top:calc(12.7% + 8px);isolation:isolate}
  h1{font-size:min(22vw,11.2cqh)}
  .heading p{font-size:min(5.7vw,3.1cqh)}
  /* Keep the branches visible around the lettering on shorter screens. */
