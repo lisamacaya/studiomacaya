@@ -1,0 +1,17 @@
+.sundown .scene .night{
+  position:absolute;inset:auto;left:0;top:0;
+  width:1900px;height:1159px;transform-origin:0 0;pointer-events:none;
+}
+.night canvas{inset:0 auto auto 580px;width:1320px;height:900px}
+.write .sheen{
+  position:absolute;pointer-events:none;
+  inset:auto;bottom:.075em;right:-.318em;
+  width:.24em;height:.24em;margin:0;padding:0;transform:translate(50%,50%);
+  background:radial-gradient(closest-side,#fffcea 0%,#fff2baad 14%,#ffc77652 39%,transparent);
+  opacity:0;
+}
+.write .glint{opacity:0;fill:none;stroke-linecap:round;stroke-width:1.6px}
+.invite .glint{stroke-width:1.32px}
+@media(prefers-reduced-motion:reduce){
+  .write .glint,.write .sheen{display:none}
+}

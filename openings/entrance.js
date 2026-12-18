@@ -30,6 +30,7 @@ function finish() {
   paintOpening.dispose?.()
   el.style.removeProperty('opacity')
   locationLine.style.removeProperty('opacity')
+  scenes[0].onArrival?.()
 }
 
 // Keep the original early handoff on the comparison pages.

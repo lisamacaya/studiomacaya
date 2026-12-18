@@ -133,12 +133,12 @@ for (const [key, name, duration, tone] of variants) {
     const primary = study
       .replace('/* image paths */{}', JSON.stringify(olive))
       .replace('<!-- preload -->', lensLinks('olive-'))
-      .replace('</style>', () => portraitStyle + '</style>')
+      .replace('</style>', () => portraitStyle + read('evening.css') + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
       // Share the same optical effect between the first entrance and return trips.
-      .replace('/* room setup */', () => [rooms, effect, inlineScript('return.js'), ''].join('\n'))
+      .replace('/* room setup */', () => [inlineScript('evening.js'), rooms, effect, inlineScript('return.js'), ''].join('\n'))
       .replace('/* entrance */', () => entrance(''))
-      .replace(lamp[0], ' updateRooms(bounds[1], bounds[2])')
+      .replace(lamp[0], 'needsFrame = updateRooms(bounds[1], bounds[2], now);')
     const draft = render(primary)
     mkdirSync(join(out, 'light'), { recursive: true })
     writeFileSync(join(out, 'light/index.html'), draft)

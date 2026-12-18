@@ -756,6 +756,7 @@ function draw(now){
   syncGallery(gb);
   prepareSections(bounds,gb);
  }
+ let needsFrame=false;
  /* lamp start */
  if(!manual){
   const room=bounds[2], entered=innerHeight-room.top;
@@ -764,7 +765,6 @@ function draw(now){
  }
  glow=paused?+lightOn:glow+(+lightOn-glow)*(1-Math.exp(-dt*2.16));
  lit.style.opacity=(glow*(.969+.021*sin(t*.467)+.008*cos(t*.973))).toFixed(4);/* lamp end */
- let needsFrame=false;
  for(const s of scenes){
   if(!s.c||!isVisible(bounds[s.i]))continue;
   if(paint(s,bounds[s.i]))needsFrame=true;

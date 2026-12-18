@@ -12,14 +12,20 @@ shadeLight.className = 'shade-light'
 shadeLight.style.opacity = '0'
 shadeLight.style.display = 'none'
 lit.after(shadeLight)
+const night = document.createElement('div')
+night.className = 'night'
+scenes[2].el.append(night)
+const paintEvening = setupEvening(night)
 let dimmer = 0
 
 // Match the mask to object-fit: cover, including the phone's tighter crop.
 function fitShade() {
-  const w = lit.clientWidth, h = lit.clientHeight
+  const {width: w, height: h} = lit.getBoundingClientRect()
   if (!w || !h || !lit.naturalWidth) return
   const scale = Math.max(w / lit.naturalWidth, h / lit.naturalHeight)
   const dw = scale * lit.naturalWidth, dh = scale * lit.naturalHeight
+  // Olive shadows are drawn in the 1900 × 1159 photograph's coordinates.
+  night.style.transform = `translate(${(w - dw) * .745}px, ${(h - dh) / 2}px) scale(${dw / 1900})`
   const y = h / 2 - dh * .17
   const mask = `radial-gradient(ellipse ${dw * .208}px ${dh * .256}px at 74.5% ${y}px, black 16%, #000c 48%, transparent)`
   shadeLight.style.maskImage = mask
@@ -104,8 +110,7 @@ function approachSpeed(now) {
   return pace
 }
 
-export default function updateRooms(picture, roomBounds) {
-  const now = performance.now()
+export default function updateRooms(picture, roomBounds, now) {
   const speed = approachSpeed(now)
   const home = bounds[0]
   const homeVisible = isVisible(home)
@@ -127,7 +132,11 @@ export default function updateRooms(picture, roomBounds) {
   // A direct visit to Contact skips the portrait download. Still let its
   // focus settle so she is already sharp when returning from below.
   lisaFocus(lisaClear && (lisaShare >= 1 || !!portrait.base.naturalWidth), portraitVisible, now, speed)
+  updateLamp(roomShare, roomVisible, now, speed)
+  return paintEvening(now, roomBounds)
+}
 
+function updateLamp(roomShare, roomVisible, now, speed) {
   // Respect a tap for this visit. Let the next approach light the lamp again.
   if (roomShare <= 0) manual = false
   if (!manual) {
