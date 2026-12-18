@@ -1,0 +1,32 @@
+#home .olive > img{visibility:hidden;filter:none}
+#home .olive > canvas:not(:first-of-type){filter:none}
+#home .photograph{position:absolute;inset:0;pointer-events:none}
+#home .photograph canvas{display:block}
+#home .scenery{background:#e2d5c4}
+#home .grain{opacity:.245}
+#home .veil{background:linear-gradient(110deg,#fce7c237,transparent 64%),linear-gradient(0deg,#47240c1c,transparent 18%)}
+#home .homebase{color:#271c13;text-shadow:none}
+#home .homebase::before{display:none}
+html[data-subject=candlesticks] #home .homebase{bottom:5%}
+@media (orientation:portrait) and (max-width:760px){
+  html[data-subject=candlesticks] #home .homebase{bottom:2.4%}
+  #home .heading::before{display:none}
+  #home .veil{background:linear-gradient(0deg,#190e06bd,transparent 15%),linear-gradient(#f8e7cd29,transparent 58%)}
+  #home .homebase{color:#fff8ed;text-shadow:0 1px 3px #170b05bf;left:0;right:0;text-align:center;bottom:2.4%}
+}
+#home .taper{position:absolute;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ember{position:absolute;display:block;left:50%;top:21px;pointer-events:none;transform:scale(var(--scale));opacity:0;transition:opacity .37s ease}
+.taper[aria-pressed=true] .ember{opacity:1;transition-duration:.18s}
+.ember span{position:absolute;width:188px;height:204px;top:-112px;left:-94px;background:radial-gradient(closest-side,#fffbd3c4,#ffbf4d5a 23%,#ffba5714 56%,transparent)}
+.ember svg{position:absolute;bottom:-2px;left:-9px;transform-origin:50% 100%;transform:scale(.72);filter:blur(.42px) drop-shadow(0 0 3px #ffc56a)}
+@media(prefers-reduced-motion:no-preference){
+ .taper[aria-pressed=true] svg{animation:quiver 3.28s ease-in-out infinite}
+ .taper.short[aria-pressed=true] svg{animation-duration:2.7s;animation-delay:-1.25s}
+ @keyframes quiver{
+   0%,100%{transform:scale(.72) rotate(1deg)}
+   14%,53%{transform:scale(.75,.71) rotate(-3deg)}
+   26%{transform:scale(.7,.78) rotate(-6deg)}
+   33%,69%{transform:scale(.71,.76) rotate(2deg)}
+   81%{transform:scale(.74,.69) rotate(4deg)}
+ }
+}

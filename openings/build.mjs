@@ -1,4 +1,4 @@
-// Build the homepage and the six draft-only studies from a common template.
+// Build the homepage and draft-only studies from a common template.
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -126,6 +126,43 @@ const portraitStyle = read('portrait.css').replaceAll('/light/leaves.avif', leav
   .replaceAll('/light/leaves.webp', leaves.replace('.avif', '.webp'))
 const lamp = page.match(/\/\* lamp start \*\/([\s\S]+?)\/\* lamp end \*\//)
 if (!lamp || !page.includes('/* room setup */')) throw new Error('Missing room animation hook')
+
+// The first photograph lives at /preview/ so a single link starts the tour.
+const subjects = ['cabinet', 'bowl', 'candlesticks', 'vase']
+function comparison(subject, source) {
+  const index = subjects.indexOf(subject)
+  const count = subjects.length
+  const label = name => name[0].toUpperCase() + name.slice(1)
+  const route = name => name === subjects[0] ? '/preview/' : `/preview/${name}/`
+  function arrow(direction, step, path) {
+    const target = subjects[(index + step + count) % count]
+    return `<a href="${route(target)}" rel="${direction}" aria-label="${step < 0 ? 'Previous' : 'Next'} opening, ${label(target)}">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="${path}"/></svg></a>`
+  }
+  const switcher = `<div id="openings" role="group" aria-label="Opening photographs, ${label(subject)}, ${index+1} of ${count}">
+    ${arrow('prev', -1, 'M11 3.5 5.5 9l5.5 5.5')}
+    <span aria-hidden="true">${index+1} / ${count}</span>
+    ${arrow('next', 1, 'M7 3.5 12.5 9 7 14.5')}
+  </div>`
+  const title = `Studio Macaya · Opening ${index+1} · ${label(subject)}`
+  const html = source
+    .replace('<html ', `<html data-subject="${subject}" `)
+    .replace(/<title>.*?<\/title>/, `<title>${title}</title>
+<meta property="og:title" content="${title}">
+<meta property="og:image" content="https://www.studiomacaya.com/preview/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Studio Macaya opening studies, a framed painting and bowl on a wooden cabinet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Four openings for Studio Macaya. Use the arrows at the bottom right to compare them.">`)
+    .replace('</style>', () => read('preview/switcher.css') + '</style>')
+    .replace('</section>', () => switcher + '</section>')
+    .replace('</body>', () => '<script>' + read('preview/switcher.js') + '</script></body>')
+  const dir = join(out, route(subject))
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'index.html'), render(html))
+}
+
 for (const [key, name, duration, tone] of variants) {
   const dir = join(out, 'light-' + key)
   mkdirSync(dir, { recursive: true })
@@ -144,18 +181,21 @@ for (const [key, name, duration, tone] of variants) {
 
   // Keep the original comparison motion intact when iterating on the primary study.
   if (key === 'focus') {
-    const primary = study
-      .replace('/* image paths */{}', JSON.stringify(olive))
-      .replace('<!-- preload -->', lensLinks('olive-'))
+    const shared = study
       .replace('</style>', () => portraitStyle + read('evening.css') + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
-      // Share the same optical effect between the first entrance and return trips.
-      .replace('/* room setup */', () => [
-        inlineScript('evening.js'), rooms, effect, inlineScript('return.js'),
-        inlineScript('cuttings.js'), `setupCuttings(scenes[0], '${workerPath}')\n`,
-      ].join('\n'))
       .replace('/* entrance */', () => entrance(''))
       .replace(lamp[0], 'needsFrame = updateRooms(bounds[1], bounds[2], now);')
+    function opening(photos, preload, lens, setup) {
+      return shared
+        .replace('/* image paths */{}', JSON.stringify(photos))
+        .replace('<!-- preload -->', preload)
+        .replace('/* room setup */', () => [
+          inlineScript('evening.js'), rooms, lens, inlineScript('return.js'), setup,
+        ].join('\n'))
+    }
+    const primary = opening(olive, lensLinks('olive-'), effect,
+      inlineScript('cuttings.js') + `\nsetupCuttings(scenes[0], '${workerPath}')\n`)
     const draft = render(primary)
     mkdirSync(join(out, 'light'), { recursive: true })
     writeFileSync(join(out, 'light/index.html'), draft)
@@ -164,5 +204,23 @@ for (const [key, name, duration, tone] of variants) {
       writeFileSync('light.html', draft)
       writeFileSync('index.html', draft)
     } else writeFileSync(join(out, 'index.html'), live ? render(primary, true) : draft)
+
+    // Use the same responsive composition for the blurred and sharp layers.
+    const photoLens = effect.replace('c.drawImage(base, dx, dy, dw, dh)', 'drawPhotograph(c, base, mobile)')
+    if (photoLens === effect) throw Error('Missing focus drawing hook')
+    for (const subject of subjects) {
+      if (subject === 'vase') {
+        comparison(subject, primary)
+        continue
+      }
+      const path = `/preview/${subject}.webp`
+      const setup = inlineScript('preview/room.js') + `\nconst drawPhotograph = setupPhotograph(scenes[0], '${subject}')\n`
+      const photograph = opening({ ...roomsAndLamp, hero: path, phone: path },
+        `<link as="image" data-lens fetchpriority="high" data-src="${path}" media="all">`, photoLens, setup)
+        .replace('</style>', () => read('preview/room.css') + '</style>')
+      comparison(subject, photograph)
+      writeFileSync(join(out, path), readFileSync(`openings${path}`))
+    }
+    writeFileSync(join(out, 'preview/cover.jpg'), readFileSync('openings/preview/cover.jpg'))
   }
 }

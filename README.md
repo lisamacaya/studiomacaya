@@ -43,6 +43,18 @@ Work on `Dev` and merge approved changes into `Live`. Publish the intended
 revision with `npm run deploy:cloudflare`. Git pushes alone do not update
 Cloudflare. The previous Netlify deploy is retained for rollback.
 
+## Opening comparison
+
+Share `https://www.studiomacaya.com/preview/` to compare the cabinet, bowl,
+candlesticks and current vase. The arrows on the opening screen cycle through
+the four draft pages. Each has its own URL and the form only saves a local
+draft. These pages are public by link with indexing disabled. The separate
+preview subdomain still has a live form at its root.
+
+Edit `openings/preview/` and run `node openings/build.mjs` to regenerate the
+local comparison. The opening and return animation share the photo layout
+in `room.js`. The desktop bowl layout mirrors the portrait photograph.
+
 ## Local development
 
 ```bash

@@ -1,0 +1,49 @@
+/* Keep the visible control small and the tap targets comfortably sized. */
+#openings {
+  position:absolute;
+  right:max(16px,env(safe-area-inset-right));
+  bottom:max(16px,env(safe-area-inset-bottom));
+  display:flex;
+  align-items:center;
+  color:#fff8ee;
+  font:500 13px/1 var(--sans);
+  font-variant-numeric:tabular-nums;
+  isolation:isolate;
+}
+#openings::before {
+  content:"";
+  position:absolute;
+  inset:5px 2px;
+  z-index:-1;
+  border-radius:24px;
+  background:#251a13de;
+  border:1px solid #ffeed647;
+}
+#openings a {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:24px;
+  -webkit-tap-highlight-color:transparent;
+}
+#openings svg {width:16px;height:16px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#openings a:hover {color:#ffc981}
+#openings a:focus-visible {outline:2px solid #fff8ee;outline-offset:-8px}
+#openings span {letter-spacing:.04em;white-space:nowrap}
+@media(max-width:760px){
+  #home .homebase,html[data-subject] #home .homebase {
+    bottom:max(16px,env(safe-area-inset-bottom));
+    left:max(5vw,env(safe-area-inset-left));
+    right:auto;
+    width:calc(100% - 158px);
+    max-width:18em;
+    min-height:44px;
+    display:flex;
+    align-items:center;
+    text-align:left;
+    text-wrap:balance;
+    line-height:1.23;
+  }
+  #openings {right:max(10px,env(safe-area-inset-right))}
+}

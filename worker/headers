@@ -8,3 +8,5 @@
   Cache-Control: public, max-age=31536000, immutable
 https://preview.studiomacaya.com/*
   X-Robots-Tag: noindex, nofollow, noimageindex
+/preview/*
+  X-Robots-Tag: noindex, nofollow, noimageindex
