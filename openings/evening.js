@@ -1,4 +1,5 @@
 export default function setupEvening(stage) {
+  scenes[2].steadyLamp=true
   // The two invitations have different line lengths and nib silhouettes.
   // Each gets its own reflection so they can run independently.
   function makeInk(button,id){
@@ -158,42 +159,146 @@ export default function setupEvening(stage) {
     oc.drawImage(a,-size,0)
     return out
   }
-  function olive(){
-    // Paint just the plaster above the desk at 68% of source resolution.
-    const c = buffer(898, 612)
-    c.setTransform(898 / 1320, 0, 0, .68, -580 * 898 / 1320, 0)
+  // The shade is a truncated cone. The binding keeps its original dark edge.
+  const linen=new Path2D('M1260 234 Q1417 220 1577 234 L1669 517 C1560 531 1255 528 1165 514 Z')
+
+  // Cache the effect of the bulb in the photograph's coordinate system.
+  // The shade cuts off some of the lateral spill onto the wall. The open
+  // top and bottom still throw light onto the plaster and the tabletop.
+  function bulb(){
+    const c=buffer(1320,900)
+    c.translate(-580,0)
+    pool(c,1415,342,708,592,'#532707',.14)
+    pool(c,1050,342,384,222,'#421b0c',.13,-.12)
+    pool(c,1770,363,346,235,'#4f230e',.18,.12)
+    wallOnly(c)
+    c.save()
+    c.clip(linen)
+    // Concentrate the light in the linen without flattening the pleats.
+    const edge=c.createLinearGradient(1180,0,1654,0)
+    for(const [x,opacity] of [[0,.4],[.16,.2],[.34,0],[.63,0],[.86,.22],[1,.42]]){
+      edge.addColorStop(x,'rgba(95,39,9,'+opacity+')')
+    }
+    c.fillStyle=edge
+    c.fillRect(1160,220,520,316)
+    pool(c,1410,348,218,192,'#fff3c9',.62)
+    pool(c,1410,351,112,104,'#fffbe6',.26)
+    c.restore()
+    c.canvas.className='lamplight'
     stage.append(c.canvas)
+    return c.canvas
+  }
+
+  // Sample the very same moving canopy at the depth of the lampshade.
+  // At either edge the surface falls away, bringing the shadow nearer
+  // its position on the plaster. Align strip boundaries to canvas pixels.
+  function shadeProjection(c,field){
+    const sx=c.canvas.width/1320,sy=c.canvas.height/900
+    const fx=field.width/1320,fy=field.height/900
+    const top=Math.floor(218*sy),height=Math.ceil(318*sy)
+    const strips=[]
+    function depth(x){
+      const u=(x/sx+580-1416)/258
+      return 1-u*u
+    }
+    for(let x=Math.floor((1164-580)*sx);x<(1670-580)*sx;x+=6){
+      const a=depth(x),b=depth(x+6)
+      const left=x/sx+118+a*86
+      const right=(x+6)/sx+118+b*86
+      const y=top/sy+68+(a+b)*30
+      strips.push([left*fx,y*fy,(right-left)*fx,x])
+    }
+    return direct=>{
+      c.save()
+      c.clip(shade)
+      pool(c,1295,282,420,365,'#9ebbd8',.315*(1-direct),-.28)
+      pool(c,1390,451,305,155,'#b7bed0',.055*(1-direct))
+      c.globalAlpha=.84-.55*direct
+      c.resetTransform()
+      for(const [u,v,w,x] of strips)c.drawImage(field,u,v,w,height*fy/sy,x,top,6,height)
+      c.restore()
+    }
+  }
+
+  function olive(){
+    const c=buffer(898,612)
+    const field=buffer(660,450)
+    c.setTransform(898/1320,0,0,612/900,-580*898/1320,0)
+    field.setTransform(.5,0,0,.5,-290,0)
+    stage.append(c.canvas)
+    const warm=bulb()
+    const project=shadeProjection(c,field.canvas)
     const limbs=[
       [twig(705,15),680,-103,.80,1.14,.82],
       [twig(222,8),973,-130,1.04,.82,.83],
       [twig(461,12),1900,-65,2.22,.91,.94],
-      [twig(273,22),1975,164,2.57,.92,.68]
+      [twig(273,22),1975,164,2.57,.92,.68],
+      [twig(383,15),2010,317,2.73,1.20,.86],
+      [twig(811,28),2015,725,3.01,1.08,.56]
     ]
+    // Outdoor light loses contrast where the bulb reaches the plaster.
+    const wash=buffer(c.canvas.width,c.canvas.height)
+    wash.setTransform(c.getTransform())
+    const fill=wash.createRadialGradient(1415,345,76,1415,345,648)
+    fill.addColorStop(0,'#000')
+    fill.addColorStop(.35,'#0000009e')
+    fill.addColorStop(1,'#00000049')
+    wash.fillStyle=fill
+    wash.fillRect(580,0,1320,900)
+    let lastDirect
     return (t,on)=>{
+      const direct=easeLight(dimmer/.68)
+      if(lastDirect!==direct){
+        warm.style.opacity=String(direct)
+        lastDirect=direct
+      }
       c.clearRect(580,0,1320,900)
+      field.clearRect(580,0,1320,900)
       const wind=sin(t*1.04)+sin(t*.71-1.4)*.58+sin(2.07*t+.3)*.23
       const push=sin(t*.33)*.7+sin(t*.489)*.38
       const through=easeLight((1+sin(.384*t+.13))/2)
-      // Cool exterior light survives the dimmer, strongest in the shadows.
-      pool(c,1180+118*push,102,660,334,'#9dbee0',(.24-.1*on)*(.6+through*.5),-.41)
-      pool(c,1708+50*push,170,540,292,'#aec6ec',(.3-.17*on)*(.79+through*.21),-.59)
-      pool(c,1095+32*wind,254,490,132,'#c0dcff',(.07+.18*(1-on))*through,-.48)
       for(let i=0;i<limbs.length;i++){
         const [image,x,y,angle,k,density]=limbs[i]
         const phase=t*.94+i*2.7
+        field.save()
+        field.translate(x+15*push,y)
+        field.rotate(angle+.053*wind+.048*sin(phase)+.023*sin(t*2.27+i))
+        field.scale(k,k)
+        field.globalAlpha=density
+        field.drawImage(image,-60,-325)
+        field.restore()
+      }
+      // The cool ambient light recedes before the wall turns amber.
+      const cool=1-.91*easeLight(dimmer/.73)
+      pool(c,1180+118*push,102,660,334,'#9dbee0',.24*cool*(.6+through*.5),-.41)
+      pool(c,1708+50*push,170,540,292,'#aec6ec',.30*cool*(.79+through*.21),-.59)
+      pool(c,1095+32*wind,254,490,132,'#c0dcff',.25*cool*through,-.48)
+      pool(c,1660,492,450,346,'#a3bddd',.14*cool)
+      c.save()
+      c.globalCompositeOperation='source-atop'
+      c.globalAlpha=.91
+      c.drawImage(field.canvas,580,0,1320,900)
+      c.globalCompositeOperation='source-over'
+      c.globalAlpha=.19*(.75+.25*through)
+      c.drawImage(field.canvas,580,0,1320,900)
+      c.restore()
+      wallOnly(c)
+      // A small cool reflection grazes the ceramic shoulder in the dark.
+      c.save()
+      c.clip(base)
+      pool(c,1336,660,130,194,'#93afcc',.085*(1-on),.53)
+      c.globalCompositeOperation='source-atop'
+      c.globalAlpha=.52
+      c.drawImage(field.canvas,358,-136,1320,900)
+      c.restore()
+      project(direct)
+      if(on>0){
         c.save()
-        c.globalCompositeOperation='source-atop'
-        c.translate(x+15*push,y)
-        c.rotate(angle+.053*wind+.048*sin(phase)+.023*sin(t*2.27+i))
-        c.scale(k,k)
-        c.globalAlpha=density*.9
-        c.drawImage(image,-60,-325)
-        c.globalCompositeOperation='source-over'
-        c.globalAlpha=density*(.115+.14*on)*(.69+.31*through)
-        c.drawImage(image,-60,-325)
+        c.globalCompositeOperation='destination-out'
+        c.globalAlpha=on
+        c.drawImage(wash.canvas,580,0,1320,900)
         c.restore()
       }
-      wallOnly(c)
     }
   }
 
@@ -205,7 +310,8 @@ export default function setupEvening(stage) {
 
   return function paintEvening(stamp, roomBounds) {
     const glinting = paintHeader(stamp, paused)
-    if (!isVisible(roomBounds) || !lit.naturalWidth) {
+    const visible=isVisible(roomBounds)
+    if ((!visible && !writing) || !lit.naturalWidth) {
       lastPaint = 0
       return glinting
     }
@@ -214,8 +320,10 @@ export default function setupEvening(stage) {
     lastPaint = stamp
     time += elapsed
     const on = easeLight(dimmer)
-    renderOlive ??= olive()
-    renderOlive(paused ? 2.4 : time, on)
+    if (visible) {
+      renderOlive ??= olive()
+      renderOlive(paused ? 2.4 : time, on)
+    }
     wetInk(paused ? 0 : elapsed, on)
     return !paused
   }

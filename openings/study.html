@@ -690,7 +690,7 @@ function paint(s,b){
  while(!dust)prepareTree();
  const p=i===0?clamp(-b.top/b.height):clamp((innerHeight-b.top)/(innerHeight+b.height));
  if(i===2){
-  if(!paused){
+  if(!paused&&!s.steadyLamp){
    const z=clamp(.34+.16*sin(.19*t)+.23*cos(.29*t)+.45*(1-p));
    c.globalCompositeOperation='lighter';
    let x=w*(.63+.16*sin(.158*t));

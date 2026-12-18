@@ -26,8 +26,8 @@ function fitShade() {
   const dw = scale * lit.naturalWidth, dh = scale * lit.naturalHeight
   // Olive shadows are drawn in the 1900 × 1159 photograph's coordinates.
   night.style.transform = `translate(${(w - dw) * .745}px, ${(h - dh) / 2}px) scale(${dw / 1900})`
-  const y = h / 2 - dh * .17
-  const mask = `radial-gradient(ellipse ${dw * .208}px ${dh * .256}px at 74.5% ${y}px, black 16%, #000c 48%, transparent)`
+  const y = h / 2 - dh * .195
+  const mask = `radial-gradient(ellipse ${dw * .134}px ${dh * .19}px at 74.5% ${y}px, black 22%, #000c 54%, transparent)`
   shadeLight.style.maskImage = mask
   shadeLight.style.webkitMaskImage = mask
 }
@@ -147,18 +147,17 @@ function updateLamp(roomShare, roomVisible, now, speed) {
   if (!lit.naturalWidth || !scenes[2].base.naturalWidth) return
   const prior = dimmer
   dimmer = lampFade(lightOn, roomVisible, now, manual ? .72 : lightOn ? lampTime - speed * 1.25 : 0)
-  if (prior === dimmer && (!roomVisible || !dimmer)) return
+  if (prior === dimmer) return
 
   glow = easeLight((dimmer - .12) / .88)
   const direct = easeLight(dimmer / .68)
-  const strength = .969 + .021 * sin(t * .467) + .008 * cos(t * .973)
-  const room = strength * glow
+  const room = glow
   lit.style.opacity = room.toFixed(4)
   // Compensate for the room layer below so the shade never flashes brighter
   // than the final image. At rest the extra layer is fully transparent.
   if (direct > glow) {
     shadeLight.style.display = 'block'
-    shadeLight.style.opacity = (.82 * strength * (direct - glow) / (1 - room)).toFixed(4)
+    shadeLight.style.opacity = (.82 * (direct - glow) / (1 - room)).toFixed(4)
   } else if (shadeLight.style.display !== 'none') {
     shadeLight.style.display = 'none'
     shadeLight.style.opacity = '0'
