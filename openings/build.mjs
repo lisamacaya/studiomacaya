@@ -1,19 +1,26 @@
 // Build the homepage and the six draft-only studies from a common template.
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { buildSync, transformSync } from 'esbuild'
 
 const out = process.argv.includes('--dist') ? 'dist' : '.'
 const read = name => readFileSync(join('openings', name), 'utf8')
-const live = process.env.VITE_APP_ENV === 'live' &&
-  (!process.env.NETLIFY || (process.env.CONTEXT === 'production' && process.env.BRANCH === 'Live'))
+const cloudflare = out === 'dist' && process.argv.includes('--cloudflare')
+const live = cloudflare || (process.env.VITE_APP_ENV === 'live' &&
+  (!process.env.NETLIFY || (process.env.CONTEXT === 'production' && process.env.BRANCH === 'Live')))
+if (cloudflare) {
+  rmSync(join(out, '__forms.html'), { force: true })
+  writeFileSync(join(out, '_headers'), read('../worker/headers'))
+}
 
 function render(source, acceptInquiries = false) {
+  const form = read(acceptInquiries ? 'inquiry.html' : 'draft-inquiry.html')
+  const client = acceptInquiries && cloudflare ? inlineScript('turnstile.js') + '\n' : ''
   return compact(source
     .replace('<!-- head -->', () => read(acceptInquiries ? 'home-head.html' : 'draft-head.html'))
-    .replace('<!-- inquiry -->', () => read(acceptInquiries ? 'inquiry.html' : 'draft-inquiry.html'))
-    .replace('/* submit */', () => read(acceptInquiries ? 'inquiry.js' : 'draft-submit.js'))
+    .replace('<!-- inquiry -->', () => cloudflare ? form.replace('/__forms.html', '/api/inquiry') : form)
+    .replace('/* submit */', () => client + read(acceptInquiries ? 'inquiry.js' : 'draft-submit.js'))
     .replace('</style>', () => (acceptInquiries ? read('inquiry.css') : '') + '</style>'))
 }
 // Keep critical code inline so a second round trip never blocks the opening.

@@ -1,6 +1,7 @@
 ;(() => {
   const dialog = document.querySelector('#inquiry')
   const form = dialog.querySelector('form')
+  const spam = typeof protectInquiry === 'function' ? protectInquiry(dialog, form) : null
   const reply = dialog.querySelector('#reply')
   const message = form.elements.namedItem('message')
   const fields = [...form.querySelectorAll('.field input, .field textarea')]
@@ -74,18 +75,24 @@
 
     const body = new URLSearchParams(new FormData(form))
     const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 20000)
+    let timeout = setTimeout(() => controller.abort(), spam ? 120000 : 20000)
     send.disabled = true
     for (const field of fields) field.readOnly = true
     label.nodeValue = 'Sending…'
     try {
+      if (spam) {
+        await spam.verify(body, controller.signal)
+        clearTimeout(timeout)
+        timeout = setTimeout(() => controller.abort(), 20000)
+      }
       const response = await fetch(form.action, {
         method: 'POST',
         body,
         signal: controller.signal
       })
       // Some static hosts return the form definition or the homepage with a 200.
-      if (!response.ok || /<form\b|<div id="root"/i.test(await response.text())) {
+      if (!response.ok || (spam ? (await response.json()).ok !== true :
+          /<form\b|<div id="root"/i.test(await response.text()))) {
         throw new Error('Inquiry not confirmed')
       }
       form.inert = true
@@ -99,6 +106,8 @@
       status.textContent = 'We couldn’t confirm your note was sent. Your words are still here. Please try again.'
     } finally {
       clearTimeout(timeout)
+      controller.abort()
+      spam?.remove()
       for (const field of fields) field.readOnly = false
       send.disabled = false
       label.nodeValue = 'Send'

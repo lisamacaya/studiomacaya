@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "studiomacaya",
+  "main": "worker/index.js",
+  "account_id": "b872ea94a242b8a7303a873c343beb50",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "www.studiomacaya.com", "custom_domain": true },
+    { "pattern": "studiomacaya.com", "custom_domain": true },
+    { "pattern": "preview.studiomacaya.com", "custom_domain": true }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "assets": {
+    "directory": "./dist",
+    "run_worker_first": ["/api/*"],
+    "html_handling": "auto-trailing-slash"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "studiomacaya-inquiries",
+    "database_id": "fabee10e-1bdf-4907-a164-a420784cf073",
+    "migrations_dir": "./worker/migrations"
+  }],
+  "send_email": [{ "name": "EMAIL" }]
+}

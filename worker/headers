@@ -1,0 +1,10 @@
+/review/*
+  X-Robots-Tag: noindex, nofollow, noimageindex
+/light/*
+  X-Robots-Tag: noindex, nofollow, noimageindex
+/light-*
+  X-Robots-Tag: noindex, nofollow, noimageindex
+/light-plates/cache/*
+  Cache-Control: public, max-age=31536000, immutable
+https://preview.studiomacaya.com/*
+  X-Robots-Tag: noindex, nofollow, noimageindex

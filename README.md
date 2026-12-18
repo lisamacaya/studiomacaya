@@ -1,24 +1,47 @@
 # Studio Macaya
 
-Vite + React + TypeScript site deployed on Netlify with **Live** (production) and **Dev** branches.
+Vite + React + TypeScript site with **Live** (production) and **Dev** branches.
+
+## Cloudflare Workers
+
+[www.studiomacaya.com](https://www.studiomacaya.com/) runs on Cloudflare.
+A zone redirect sends the apex and HTTP traffic to HTTPS on www, preserving
+paths and queries. [preview.studiomacaya.com](https://preview.studiomacaya.com/)
+uses the same Worker, assets and **real inquiry form** with indexing disabled.
+
+Use Node 22.19+ and `npm ci`. Wrangler manages the three custom domains.
+The Cloudflare target serves static assets directly and routes
+`/api/inquiry` to the Worker. A deployment updates all three addresses.
+
+- `npm run build:cloudflare` generates the deployable site in `dist/`.
+- `node --test worker/index.test.js` tests submissions locally with an
+  in-memory database and simulated Turnstile and email responses.
+- `npx wrangler d1 migrations apply studiomacaya-inquiries --remote` applies
+  pending migrations to the Studio Macaya database.
+- `npm run deploy:cloudflare` builds and deploys with Wrangler using the
+  Studio Macaya account in `wrangler.jsonc`. Authenticate with an authorized
+  Cloudflare account or supply a scoped token through the environment.
+
+The live inquiry form loads Turnstile on demand. The widget's public site key
+is in `openings/turnstile.js`. Store its secret as `TURNSTILE_SECRET` via
+`npx wrangler secret put TURNSTILE_SECRET`. Keep that value out of the client
+bundle and the repository. The Worker checks the hostname and action before
+writing to D1. A saved note triggers a notification to Lisa. Every 15 minutes
+the Worker retries up to ten due notifications, including interrupted sends.
+The `inquiries` table contains private client correspondence.
+Check delivery status without displaying messages using
+`SELECT status, count(*) FROM inquiries GROUP BY status`.
+
+Cloudflare Email Sending uses `notes.studiomacaya.com`. The recipient in
+`worker/index.js` must be verified on the free plan. Incoming domain mail
+stays with Private Email. Preview and local draft pages under `/light/` and
+`/light-*/` do not submit inquiries.
 
 ## Branches
 
-| Branch | Role | Netlify |
-|--------|------|---------|
-| `Live` | Production — what others call `main` | Production site |
-| `Dev` | Staging / development | Dev site |
-
-### Workflow
-
-1. Do day-to-day work on `Dev` and push to GitHub.
-2. When ready for production, merge `Dev` → `Live` and push.
-
-```bash
-git checkout Live
-git merge Dev
-git push origin Live
-```
+Work on `Dev` and merge approved changes into `Live`. Publish the intended
+revision with `npm run deploy:cloudflare`. Git pushes alone do not update
+Cloudflare. The previous Netlify deploy is retained for rollback.
 
 ## Local development
 
@@ -33,41 +56,6 @@ Copy `.env.example` to `.env.local` for local overrides:
 cp .env.example .env.local
 ```
 
-## Netlify setup (GitHub)
-
-Create **two Netlify sites** connected to the same GitHub repo — one for each environment.
-
-### 1. Production site (Live)
-
-1. [app.netlify.com](https://app.netlify.com) → **Add new site** → **Import from Git**
-2. Select this repository
-3. **Production branch:** `Live`
-4. Build settings are read from `netlify.toml` automatically
-5. Deploy
-
-### 2. Dev site
-
-1. **Add new site** → **Import from Git** → same repository
-2. **Production branch:** `Dev`
-3. Give the site a distinct name (e.g. `studiomacaya-dev`)
-4. Deploy
-
-Each push to the matching branch triggers a deploy on that site.
-
-### Environment variables
-
-Non-secret config can live in `netlify.toml` deploy contexts. Secrets belong in the Netlify UI:
-
-**Site settings → Environment variables**
-
-Set per-site values as needed. Use the `VITE_` prefix for client-side variables:
-
-```
-VITE_APP_ENV=live   # on the Live site (also set via netlify.toml)
-```
-
-Access in code via `import.meta.env.VITE_*`.
-
 ## Homepage and inquiries
 
 The homepage uses the Eyes Adjusting entrance and the portrait and lamp motion
@@ -75,16 +63,13 @@ from `openings/rooms.js`. Edit `openings/study.html` for the shared page. The
 root `index.html` is generated. The previous React homepage is still available
 at `/original.html` in local development.
 
-On the production `Live` deploy, the homepage uses `openings/inquiry.html`
-and `openings/inquiry.js`. Submissions go to the Netlify form named `inquiry`.
-Keep its field names in sync with `public/__forms.html`. Manage the recipient
-through the site's form submission notifications in Netlify. The submitter's
-`email` field supplies the reply address.
+The production homepage uses `openings/inquiry.html` and `openings/inquiry.js`.
+For the Cloudflare build, `openings/build.mjs` adds `openings/turnstile.js` and
+sets the form action to `/api/inquiry`. The Netlify fallback build keeps the
+previous form definition in `public/__forms.html`.
 
-Local development, deploy previews, `/light/` and the five `/light-*/`
-comparison pages use a local draft download. The five comparisons keep their
-original motion. To inspect a production build locally, run
-`VITE_APP_ENV=live npm run build`. A local static server cannot deliver inquiries.
+Local development, `/light/` and the five `/light-*/` comparison pages use
+a local draft download. The comparison pages keep their original motion.
 
 `npm run dev` and `npm run build` generate these pages. When the dev server is
 already running, run `node openings/build.mjs` after editing the study.
