@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { transformSync } from 'esbuild'
+import { buildSync, transformSync } from 'esbuild'
 
 const out = process.argv.includes('--dist') ? 'dist' : '.'
 const read = name => readFileSync(join('openings', name), 'utf8')
@@ -48,14 +48,16 @@ function replace(source, replacement) {
 // morning pair needs to download before the first moving frame.
 const assets = join(out, 'light-plates/cache')
 mkdirSync(assets, { recursive: true })
-function publish(name, ...sources) {
-  const content = sources.map(file => readFileSync(file))
+function publishAssets(name, extensions, content) {
   const hash = createHash('sha256')
   for (const bytes of content) hash.update(bytes)
   const id = hash.digest('hex').slice(0, 12)
-  const files = sources.map(file => `${name}-${id}.${file.split('.').pop()}`)
+  const files = extensions.map(ext => `${name}-${id}.${ext}`)
   files.forEach((file, i) => writeFileSync(join(assets, file), content[i]))
   return '/light-plates/cache/' + files[0]
+}
+function publish(name, ...sources) {
+  return publishAssets(name, sources.map(file => file.split('.').pop()), sources.map(file => readFileSync(file)))
 }
 
 // Each AVIF and its WebP fallback share a fingerprint. Updating either
@@ -67,6 +69,11 @@ const roomsAndLamp = Object.fromEntries(['end', 'dark', 0, 1, 2, 3, 4, 5].map(ke
 // The comparison entrances still use their original two photographic exposures.
 const images = { ...roomsAndLamp, hero: photo('hero'), hShade: photo('hShade'), phone: photo('phone'), pShade: photo('pShade') }
 const olive = { ...roomsAndLamp, hero: photo('olive-hero'), phone: photo('olive-phone') }
+// Keep the worker and its motion curves together under one immutable URL.
+const worker = buildSync({
+  entryPoints: ['openings/sprigs.js'], bundle: true, minify: true, write: false, target: 'esnext',
+})
+const workerPath = publishAssets('sprigs', ['js'], [worker.outputFiles[0].contents])
 replace('/light/lisa.webp', publish('lisa', 'public/light/lisa.webp'))
 page = page.replace(/"before\/([a-z-]+)\.webp"/g, (_, name) =>
   JSON.stringify(publish(name, `public/light/before/${name}.webp`)))
@@ -136,7 +143,10 @@ for (const [key, name, duration, tone] of variants) {
       .replace('</style>', () => portraitStyle + read('evening.css') + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
       // Share the same optical effect between the first entrance and return trips.
-      .replace('/* room setup */', () => [inlineScript('evening.js'), rooms, effect, inlineScript('return.js'), ''].join('\n'))
+      .replace('/* room setup */', () => [
+        inlineScript('evening.js'), rooms, effect, inlineScript('return.js'),
+        inlineScript('cuttings.js'), `setupCuttings(scenes[0], '${workerPath}')\n`,
+      ].join('\n'))
       .replace('/* entrance */', () => entrance(''))
       .replace(lamp[0], 'needsFrame = updateRooms(bounds[1], bounds[2], now);')
     const draft = render(primary)

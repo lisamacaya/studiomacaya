@@ -41,6 +41,7 @@ function render(now) {
   start ??= now
   const progress = (now - start) / duration
   if (progress >= 1 || paused || leftOpening()) return finish()
+  scenes[0].focusProgress = progress
   if (scenes[0].covered && progress >= .30) {
     scenes[0].covered = false
     frame()

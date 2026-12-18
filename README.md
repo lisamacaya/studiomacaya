@@ -97,6 +97,16 @@ multiplies the moving shade directly over the full-resolution photo. The
 comparison entrances retain their original photos and separate shade images.
 The gallery, portrait and lamp load as visitors approach each section.
 
+Still Air starts the olive cuttings moving as the opening sharpens.
+`openings/cuttings.js` listens for stronger turns in the outdoor shadows
+and plays a smaller response after half a second. Add `?gusts=off` to
+compare the opening and return motion alone. Reduced motion keeps the photo still.
+The build bundles `openings/sprigs.js` and `openings/leaf-motion.js` into a
+fingerprinted worker. The worker separates the branches and their shadows
+from the selected photo. If either olive crop changes, check the masks and
+pivots in `sprigs.js`. The timing draws on
+[Itai Perelman Nasich's olive footage](https://www.pexels.com/video/olives-on-a-tree-5659505/).
+
 ## Build
 
 ```bash

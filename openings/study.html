@@ -27,7 +27,9 @@ section{isolation:isolate;overflow:clip}
 .scenery{overflow:hidden;z-index:-1}
 .scene img{object-fit:cover}
 .scene.olive{isolation:isolate}
-.olive img+canvas{mix-blend-mode:multiply}
+.olive>canvas:first-of-type{mix-blend-mode:multiply}
+.cuttings{position:absolute;top:0;left:0;pointer-events:none;transform-origin:0 0}
+.cuttings canvas,.cuttings div{position:absolute;inset:0;width:100%;height:100%}
 .grain{mix-blend-mode:soft-light;opacity:.29;background-image:url(/light-plates/grain.png)}
 #home .veil{background:linear-gradient(0deg,#1306009c,transparent 14%),linear-gradient(90deg,#f6e7d44d,#f6e7d426 34%,transparent 61%)}
 header{display:flex;align-items:center;gap:clamp(45px,5vw,110px);padding:clamp(25px,5.5svh,84px) var(--space) 0}
@@ -634,6 +636,7 @@ function sunlight(s,p){
  const {i,mask:m,portrait}=s,{width:w,height:h}=m.canvas;
  m.setTransform(w,0,0,h,0,0);m.clearRect(0,0,1,1);
  const wind=sin(.92*t)+.65*sin(1.51*t-.85)+.27*sin(2.38*t+.5),drift=.112*sin(t*.158)+.035*sin(t*.317);
+ s.onWind?.(wind,t);
  let y=i?-.31+.32*sin(.197*t)+p*.48:portrait?-.14+drift-.43*p:-.39+drift-.65*p;
  let slope=i?.7:portrait?.46:.777;
  const sn=slope, length=1/(1+sn*sn);

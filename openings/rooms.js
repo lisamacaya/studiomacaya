@@ -133,6 +133,7 @@ export default function updateRooms(picture, roomBounds, now) {
   // focus settle so she is already sharp when returning from below.
   lisaFocus(lisaClear && (lisaShare >= 1 || !!portrait.base.naturalWidth), portraitVisible, now, speed)
   updateLamp(roomShare, roomVisible, now, speed)
+  scenes[0].stir?.()
   return paintEvening(now, roomBounds)
 }
 
