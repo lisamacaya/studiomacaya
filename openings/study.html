@@ -130,7 +130,9 @@ article p{margin-bottom:1.14em;text-wrap:pretty}
 .letter article p{margin-bottom:1em;max-width:49ch}
 .sundown .veil{background:linear-gradient(90deg,#120b08db,#120b08aa 34%,transparent 66%),linear-gradient(0deg,#0b0704a6,transparent 20%)}
 .sundown .lit{opacity:0}
-#lamp{position:absolute;inset:12% 10% auto auto;width:30%;height:57%;z-index:1;cursor:pointer}
+#pot,#lamp{position:absolute;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#pot{border-radius:30% 30% 44% 44%;color:#fff3e2}
+#lamp{inset:12% 10% auto auto;width:30%;height:57%;z-index:1}
 
 footer{font-size:var(--small);display:flex;gap:3em;padding:5vw 0 2.8vw;align-items:center}
 footer span:last-child{margin-left:auto}
@@ -750,6 +752,7 @@ function paint(s,b){
  if(!i&&(s.lastP!==p||s.lastPaused!==paused)){
   s.lastP=p;s.lastPaused=paused;
   el.style.transform=paused?'none':'translate3d(0,'+(100*p*.19)+'%,0) scale('+(1+p*.039)+')';
+  if(s.pot)s.pot.style.transform=el.style.transform;
  }
  return true
 }
@@ -790,6 +793,7 @@ function draw(now){
   layoutChanged=false;
   bounds=scenes.map(s=>s.el.parentElement.getBoundingClientRect());
   const gb=gallery.getBoundingClientRect();
+  scenes[2].onLayout?.(bounds[2]);
   syncGallery(gb);
   prepareSections(bounds,gb);
  }

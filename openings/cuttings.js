@@ -27,29 +27,55 @@ export default function setupCuttings(home, workerPath) {
       const parent=nodes.get(l.parent)||stage
       parent.append(joint)
       nodes.set(l.id,joint)
-      tracks.push({joint,arc:l.arc})
+      tracks.push({joint,arc:l.arc,tap:l.tap})
     }
     return tracks
   }
 
   let stage, photo, pieces, worker, played=false
-  let running=[], done=false
+  let done=false, lastTap=-Infinity
+  const running=new Set()
+  const pot=document.createElement('button')
+  pot.type='button'
+  pot.id='pot'
+  pot.setAttribute('aria-label','Gently shake the olive branches')
+  pot.addEventListener('click',event=>{
+    const now=performance.now()
+    if(paused || !pieces.length || now-lastTap<280)return
+    lastTap=now
+    const box=pot.getBoundingClientRect()
+    const direction=event.detail && event.clientX>box.left+box.width/2 ? -1 : 1
+    sway(direction,1600,true)
+  })
   function align(){
     if(!stage || !home.shadeReady || photo!==home.base.currentSrc)return
-    const {dw,dx,dy}=heroCrop(home.base,home.el.clientWidth,home.el.clientHeight,home.portrait)
-    stage.style.transform='translate('+dx+'px,'+dy+'px) scale('+(dw/home.base.naturalWidth)+')'
+    const width=home.el.clientWidth,height=home.el.clientHeight
+    const {dw,dx,dy}=heroCrop(home.base,width,height,home.portrait)
+    const scale=dw/home.base.naturalWidth
+    stage.style.transform='translate('+dx+'px,'+dy+'px) scale('+scale+')'
+    // Keep the button outside the aria-hidden photograph, but give it
+    // the same crop and parallax origin as the vase underneath it.
+    const [x,y,w,h]=home.portrait ? [435,1310,348,401] : [1576,759,410,471]
+    const left=dx+x*scale,top=dy+y*scale
+    Object.assign(pot.style,{
+      left:left+'px',top:top+'px',width:w*scale+'px',height:h*scale+'px',
+      transformOrigin:(width/2-left)+'px '+(height/2-top)+'px',
+      transform:home.el.style.transform
+    })
   }
   new ResizeObserver(align).observe(home.el)
   function stop(){
     if(stage)stage.hidden=true
-    for(const track of running)track.cancel()
-    running=[]
+    for(const group of running)for(const track of group)track.cancel()
+    running.clear()
   }
   function clear(){
     stop()
     worker?.terminate()
     worker=null
     stage?.remove()
+    pot.remove()
+    home.pot=null
     stage=photo=null
     pieces=[]
     done=false
@@ -58,6 +84,7 @@ export default function setupCuttings(home, workerPath) {
     clear()
     stage=document.createElement('div')
     stage.className='cuttings'
+    stage.style.opacity='0'
     stage.hidden=true
     photo=home.base.currentSrc
     home.base.after(stage)
@@ -80,15 +107,25 @@ export default function setupCuttings(home, workerPath) {
         try {
           if(data.error){fallback();return}
           pieces=mount(data)
+          home.pot=pot
+          document.getElementById('home').append(pot)
+          align()
         } catch {fallback()}
       }
       worker.postMessage({photo,phone:home.portrait})
     } catch {fallback()}
   }
-  function sway(amount,duration=7000){
+  function sway(amount,duration=7000,tapped=false){
     const strength=amount*(home.portrait ? 1.24 : 1)
+    const group=[]
     stage.hidden=false
-    for(const {joint,arc} of pieces) {
+    for(const {joint,arc,tap} of pieces) {
+      if(tapped){
+        // Rotate independently so a tap can ride on an existing breeze.
+        const keys=tap.map(([offset,a])=>({offset,rotate:(a*strength).toFixed(6)+'rad'}))
+        group.push(joint.animate(keys,{duration,composite:'add'}))
+        continue
+      }
       // A passing breeze keeps the original flex speed, but settles sooner.
       const keys=[]
       for(const [fraction,a] of arc){
@@ -98,12 +135,16 @@ export default function setupCuttings(home, workerPath) {
         keys.push({offset,transform:'rotate('+(a*strength*tail).toFixed(6)+'rad)'})
       }
       keys.push({offset:1,transform:'rotate(0rad)'})
-      running.push(joint.animate(keys,duration))
+      group.push(joint.animate(keys,duration))
     }
-    const reveal=stage.animate([{opacity:0},{opacity:1,offset:.04},{opacity:1,offset:.82},{opacity:0}],duration)
-    running.push(reveal)
-    for(const motion of running)motion.startTime=document.timeline.currentTime
-    reveal.onfinish=()=>{if(running.includes(reveal))stop()}
+    const reveal=stage.animate([{opacity:0},{opacity:1,offset:.04},{opacity:1,offset:.82},{opacity:0}],{duration,composite:'add'})
+    group.push(reveal)
+    running.add(group)
+    for(const motion of group)motion.startTime=document.timeline.currentTime
+    reveal.onfinish=()=>{
+      running.delete(group)
+      if(!running.size && stage)stage.hidden=true
+    }
   }
 
   // The shadow field combines three waves. Only respond to a pronounced
@@ -116,7 +157,7 @@ export default function setupCuttings(home, workerPath) {
   }
   if(new URLSearchParams(location.search).get('gusts')!=='off'){
     home.onWind=(wind,time)=>{
-      if(!done || running.length || time<restUntil || !homeClear || returnLayer ||
+      if(!done || running.size || time<restUntil || !homeClear || returnLayer ||
           paused || document.hidden || dialog.open || !isVisible(bounds[0])){
         forgetWind()
         return

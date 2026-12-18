@@ -74,7 +74,30 @@ function pose(t) {
     C0:c,C1:.0022*load(t-.18),C2:.0024*load(t-.26),C3:.0032*load(t-.33),
     R0:r,R1:.0024*load(t-.37),R2:.004*load(t-.42)
   }
-  angles.leftWall=(l+.0008*b)*1.08
+  return withShadows(angles,fine,.0008*b)
+}
+
+// An impulse at the vase travels up the stems. The short, stiff shoots
+// settle first, with a little higher-frequency motion at the leaf tips.
+function tapPose(t) {
+  function ring(delay,hz,damping) {
+    const age=t-delay
+    return age<=0 ? 0 : Math.sin(age*2*Math.PI*hz)*Math.exp(-damping*age)
+  }
+  const angles={
+    L0:.009*ring(0,1.65,3.1),L1:.003*ring(.02,1.65,3.2),
+    L2:.003*ring(.045,1.7,3.3),L3:.004*ring(.065,1.8,3.5),L4:.005*ring(.09,2,3.8),
+    C0:.008*ring(0,2,3.5),C1:.003*ring(.03,2,3.6),
+    C2:.004*ring(.055,2.1,3.8),C3:.005*ring(.08,2.3,4),
+    R0:.008*ring(0,2.3,4),R1:.004*ring(.025,2.3,4),R2:.006*ring(.05,2.5,4.2)
+  }
+  const fine=Array.from({length:8},(_,i)=>.063*ring(.065+.011*(i%4),3.6+.24*i,4.8))
+  return withShadows(angles,fine,.001*ring(.03,1.65,3.2))
+}
+
+function withShadows(angles,fine,leftBend) {
+  const {L0:l,C0:c,R0:r}=angles
+  angles.leftWall=(l+leftBend)*1.08
   angles.upperWall=1.06*(c+.75*angles.C1+.47*angles.C2+.24*angles.C3)+fine[3]*.08
   angles.rightWall=1.07*(r+.68*angles.R1+.33*angles.R2)+fine[6]*.07
   return {angles,fine}
@@ -205,13 +228,18 @@ function separate(image,phone) {
     }
   }
   const poses=Array.from({length:211},(_,i)=>pose(i/30))
+  const taps=Array.from({length:97},(_,i)=>tapPose(i/60))
   layers.forEach((l,k)=>{
-    const samples=poses.map(({angles,fine},i)=>{
-      if(l.leaf<0)return angles[l.id]
-      const extra=poses[Math.max(0,i-1-k%4)].fine[(l.leaf+3)%8]
-      return fine[l.leaf]*(.32+.11*(k%3)) + extra*(k%2 ? .09 : -.09)
-    })
-    l.arc=keyframes(samples,l.leaf<0 ? .000055 : .00032)
+    function track(frames){
+      const samples=frames.map(({angles,fine},i)=>{
+        if(l.leaf<0)return angles[l.id]
+        const extra=frames[Math.max(0,i-1-k%4)].fine[(l.leaf+3)%8]
+        return fine[l.leaf]*(.32+.11*(k%3)) + extra*(k%2 ? .09 : -.09)
+      })
+      return keyframes(samples,l.leaf<0 ? .000055 : .00032)
+    }
+    l.arc=track(poses)
+    l.tap=track(taps)
   })
   const background=cover
   for(const layer of layers){

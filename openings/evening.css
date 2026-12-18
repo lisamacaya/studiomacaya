@@ -4,12 +4,29 @@
 }
 .night canvas{inset:0 auto auto 580px;width:1320px;height:900px}
 .sundown .grain{opacity:.19}
-/* The entire nightstand scrolls together. Fade only the front of the
-   cabinet, below the lamp's foot, into the letter. */
+/* Fade the front of the cabinet into the letter. Keep the whole picture
+   in the normal flow when reduced motion is requested. */
 @media(max-width:760px) and (orientation:portrait){
   .sundown .room{position:relative;top:0}
   .sundown .letter::before{display:none}
   .sundown .veil{background:linear-gradient(to top,#0f0906 1%,#0f0906ed 9%,transparent 19%)}
+}
+@media(max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference){
+  .sundown .room{
+    position:sticky;top:0;
+    transform:translate3d(0,var(--recede,0px),0);
+    opacity:var(--presence,1);
+  }
+  /* Protect the thin serif strokes while they cross the pale book. */
+  .sundown .room::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 39% 20% at 20% 74%,#140c0780 16%,#140c0759 48%,transparent);
+    opacity:var(--book-shade,0);
+  }
+  .sundown .letter{background:transparent;text-shadow:0 1px 6px #15090483}
+  /* Let taps reach the lamp through the copy, keeping the invitation active. */
+  .sundown .letter article{pointer-events:none}
+  .sundown .letter article :is(button,a){pointer-events:auto}
 }
 .write .sheen{
   position:absolute;pointer-events:none;

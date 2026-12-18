@@ -39,6 +39,26 @@ function easeLight(x) {
   return u * u * (3 - 2 * u)
 }
 
+// As the invitation rises, dim the entire still life together. Measure
+// travel from the section, since the room itself is sticky on phones.
+const contact = document.getElementById('contact')
+const lampRoom = contact.querySelector('.room')
+let lastTravel, lastRoomHeight
+scenes[2].onLayout = roomBounds => {
+  if (paused || !phone.matches) return
+  const height = Math.round(roomBounds.height)
+  if (!height) return
+  const travel = clamp(-contact.getBoundingClientRect().top / (height * .72))
+  if (travel === lastTravel && height === lastRoomHeight) return
+  lastTravel = travel
+  lastRoomHeight = height
+  const eased = easeLight(travel)
+  const shade = easeLight(min((travel - .22) / .21, (.83 - travel) / .34))
+  lampRoom.style.setProperty('--presence', (1 - .74 * eased).toFixed(4))
+  lampRoom.style.setProperty('--book-shade', shade.toFixed(4))
+  lampRoom.style.setProperty('--recede', (-.075 * height * eased).toFixed(2) + 'px')
+}
+
 // Each scene has its own playhead. Scroll sets a destination, never a frame.
 // A short acceleration ramp lets a reversal keep its position and velocity.
 function travel(initial, forward, backward) {
