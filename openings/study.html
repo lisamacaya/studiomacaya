@@ -27,6 +27,10 @@ section{isolation:isolate;overflow:clip}
 .scenery{overflow:hidden;z-index:-1}
 .scene img{object-fit:cover}
 .scene.olive{isolation:isolate}
+/* Match the wall through the focus transition. Keep the moving shadows
+   and individual leaf layers out of the color treatment. */
+.olive>img,.olive>canvas:not(:first-of-type){filter:url(#clay-wall)}
+.olive .cuttings>canvas{filter:url(#clay-backing)}
 .olive>canvas:first-of-type{mix-blend-mode:multiply}
 .cuttings{position:absolute;top:0;left:0;pointer-events:none;transform-origin:0 0}
 .cuttings canvas,.cuttings div{position:absolute;inset:0;width:100%;height:100%}
@@ -187,13 +191,13 @@ h1{font-size:min(23vw,10.5cqh);line-height:.75}
 .homebase{font-size:clamp(13.2px,3.872vw,17.6px);bottom:2.1%}
 @container (min-aspect-ratio: 1/2){
  header{padding-top:2.6cqh}
- .heading{top:13.5%;isolation:isolate}
+ .heading{top:12.7%;isolation:isolate}
  h1{font-size:min(22vw,11.2cqh)}
  .heading p{font-size:min(5.7vw,3.1cqh)}
  /* Keep the branches visible around the lettering on shorter screens. */
  .heading::before{
   content:"";position:absolute;z-index:-1;inset:-10cqh 0 -12cqh;pointer-events:none;
-  background:radial-gradient(ellipse 49% 16cqh at 50% calc(100% - 16cqh),#f3e7d8ed 18%,#f3e7d8d9 50%,transparent 100%);
+  background:radial-gradient(ellipse 48% 10cqh at 50% calc(100% - 15.5cqh),#e2cdb9a6 20%,#e2cdb9a1 51%,transparent 100%);
  }
 }
 #home .veil{background:linear-gradient(0deg,#1b0b01bd,transparent 13%,transparent 48%,#efe4cf66 78%)}
@@ -251,6 +255,26 @@ footer a:first-child{display:none}
 </symbol>
 <symbol id="right" viewBox="0 0 32 14"><path d="M0 7h30m-7-6 7 6-7 6" stroke="currentColor" fill="none" stroke-width="1.25"/></symbol>
 <defs>
+    <filter id="clay-wall" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+      <!-- Use the blue channel and the red/green separation to exclude
+           the darker foreground pottery, books, and wood. -->
+      <feColorMatrix in="SourceGraphic" result="wall" values="
+        1 0 0 0  .017
+        0 1 0 0 -.031
+        0 0 1 0 -.060
+       -10 10 6 0 -1.5"/>
+      <!-- Narrow green blades have a much larger green/blue difference. -->
+      <feColorMatrix in="SourceGraphic" result="foliageKey" values="
+        0 0 0 0 0
+        0 0 0 0 0
+        0 0 0 0 0
+        0 -28 28 0 3.86"/>
+      <feComposite id="plaster-limit" in="wall" in2="foliageKey" operator="in" result="tint" y="0%" height="76%"/>
+      <feComposite in="tint" in2="SourceGraphic" operator="over"/>
+    </filter>
+    <filter id="clay-backing" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+      <feColorMatrix values="1 0 0 0 .017  0 1 0 0 -.031  0 0 1 0 -.060  0 0 0 1 0"/>
+    </filter>
 <path id="ink" vector-effect="non-scaling-stroke" d="M1 3.6C34 1.5 78 4.9 121 3.1S176 1.9 199 2.9"/>
 <g id="nib">
 <path vector-effect="non-scaling-stroke" d="M4 36Q8.5 22.5 15.7 16.5L22 13 29.8 5.2M4 36Q17.5 31.5 23.5 24.3L27 18 34.8 10.2M22 13 27 18M4 36 13.6 26.4"/>
@@ -578,6 +602,14 @@ function fitScene(s){
   }
   const width=el.offsetWidth,height=el.offsetHeight;
   if(!width||!height)return;
+  if(!i&&!shade){
+   // The book pages are close in color to the plaster. Limit the tint to
+   // the wall above the tabletop, even while the full photo is loading.
+   const source=portrait?{naturalWidth:850,naturalHeight:1861}:{naturalWidth:2440,naturalHeight:1488};
+   const {dy,dh}=heroCrop(source,width,height,portrait);
+   const table=dy+dh*(portrait?1653:1162)/source.naturalHeight;
+   $('#plaster-limit').setAttribute('height',min(100,100*table/height)+'%');
+  }
   // Only the hero shade contains photographic detail. The other two
   // canvases draw soft gradients over full-resolution DOM images.
   const scale=min(devicePixelRatio,Math.sqrt((i?420000:1250000)/(width*height)));
@@ -641,10 +673,12 @@ function sunlight(s,p){
  let slope=i?.7:portrait?.46:.777;
  const sn=slope, length=1/(1+sn*sn);
  const g=m.createLinearGradient(0,y,-sn*length,y+length);
- const feather=i?.034:.029;
+ const softWindow=i===0&&!s.shade;
+ const feather=softWindow ? .057 : i?.034:.029;
  const stripe=i?.465:portrait?.7:1.061;
- const ramp=[[0,.96],[.03,.93],[.03+feather,.035],[stripe-.046,.035],[stripe-.022,.9],[stripe+.017,.93],[stripe+feather+.016,.04],[stripe+.252,.04],[stripe+.309,.94]];
- for(const [k,a] of ramp)g.addColorStop(k/1.5,'rgba(0,0,0,'+a+')');
+ const ramp=[[0,.96],[.03,.93],[.03+feather,.035],[stripe-(softWindow ? .072 : .046),.035],[stripe-.022,.9],[stripe+.017,.93],[stripe+feather+.016,.04],[stripe+.252,.04],[stripe+.309,.94]];
+ const shadeStrength=softWindow ? .63 : 1;
+ for(const [k,a] of ramp)g.addColorStop(k/1.5,'rgba(0,0,0,'+a*shadeStrength+')');
  m.save();m.translate(0,-y*.5);m.scale(1.5,1.5);m.fillStyle=g;m.fillRect(-1,-1,3,3);m.restore();
  for(let k=0;k<3;k++){
   m.save();
@@ -652,7 +686,7 @@ function sunlight(s,p){
   let x=side?1.25: k===1?-.42:-.26, z=side?1.21:k===1?-.6:-.29;
   x+=.07*sin(.114*t+k)+.016*wind*(k-1)-p*.14;
   z+=.034*sin(.47*t+1.2*k)+drift*.65-p*.19;
-  m.translate(x,z);m.scale(cw,ch);m.rotate(.052*sin(t*.65+k*2.2)+.035*wind*(k-.62)+(side?PI:0));m.globalAlpha=[.61,.41,.58][k];
+  m.translate(x,z);m.scale(cw,ch);m.rotate(.052*sin(t*.65+k*2.2)+.035*wind*(k-.62)+(side?PI:0));m.globalAlpha=[.61,.41,.58][k]*(softWindow ? .78 : 1);
   m.drawImage(trees[k],0,0,1,1);m.restore();
  }
 }
