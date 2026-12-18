@@ -17,7 +17,7 @@ export default function setupPhotograph(home, subject) {
   function drawPhotograph(ctx,img,portrait){
     const {width:w,height:h}=ctx.canvas
     const {x,y,scale,left,right,flip}=layout(w,h,portrait)
-    const sw=img.naturalWidth,sh=img.naturalHeight
+    const sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height
     ctx.imageSmoothingQuality='high'
     ctx.fillStyle='#d6d2ca'
     ctx.fillRect(0,0,w,h)
@@ -71,25 +71,37 @@ export default function setupPhotograph(home, subject) {
     holder.append(c.canvas)
     home.el.prepend(holder)
     const tapers=subject==='candlesticks'?candlelight(home):null
-    let previous=''
+    let previous='', photo
     function refresh(){
       const w=home.el.offsetWidth,h=home.el.offsetHeight
-      // ResizeObserver can run after image headers arrive but before drawImage
-      // can paint the photograph. Leave the size uncached until the load event.
-      if(!home.base.complete||!home.base.naturalWidth||!w||!h)return
+      if(!photo||!w||!h)return
       const ratio=Math.min(devicePixelRatio,Math.sqrt(3500000/(w*h)))
       const next=[w,h,ratio,phone.matches].join(',')
       if(next===previous)return
       c.canvas.width=Math.round(w*ratio)
       c.canvas.height=Math.round(h*ratio)
-      drawPhotograph(c,home.base,phone.matches)
+      drawPhotograph(c,photo,phone.matches)
       tapers?.(layout(w,h,phone.matches))
       previous=next
     }
-    home.base.addEventListener('load',refresh)
+    // A load event can precede the first drawable frame of an async image.
+    // Build a decoded source once and keep it for subsequent viewport changes.
+    async function prepare(){
+      if(photo)return
+      const img=home.base
+      img.decoding='sync'
+      try {
+        await img.decode()
+        photo=await createImageBitmap(img)
+      } catch {
+        if(!img.complete||!img.naturalWidth)return
+        photo=img
+      }
+      refresh()
+    }
+    home.base.addEventListener('load',prepare)
     new ResizeObserver(refresh).observe(home.el)
     phone.addEventListener('change',refresh)
-    refresh()
   }
 
   // Both wicks are attached to the photographic coordinates. Their light
