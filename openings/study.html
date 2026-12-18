@@ -10,10 +10,11 @@
 <style>
 @font-face{font-family:C;src:url(/light-plates/regular.woff2) format("woff2")}
 @font-face{font-family:C;src:url(/light-plates/italic.woff2) format("woff2");font-style:italic}
+@font-face{font-family:"Hanken Grotesk";src:url(/light-plates/hanken.woff2) format("woff2");font-weight:400;font-display:swap}
 *{box-sizing:border-box}
-:root{--ink:#271d14;--paper:#f2ecdf;--space:7.1vw;--display:C,Georgia,serif;--small:clamp(11px,1vw,15px);scroll-behavior:smooth;color-scheme:light}
+:root{--ink:#271d14;--paper:#f2ecdf;--space:7.1vw;--display:C,Georgia,serif;--sans:"Hanken Grotesk",Arial,sans-serif;--small:clamp(11px,1vw,15px);scroll-behavior:smooth;color-scheme:light}
 body,h1,h2,p,figure{margin:0}
-body{color:var(--ink);background:var(--paper);font:400 clamp(16px,1.22vw,21px)/1.58 Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{color:var(--ink);background:var(--paper);font:400 clamp(16px,1.22vw,21px)/1.58 var(--sans);-webkit-font-smoothing:antialiased}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button,input,textarea{appearance:none;border:0;border-radius:0;padding:0;background:none;font:inherit;color:inherit}
 button{line-height:1.3}
@@ -32,23 +33,36 @@ section{isolation:isolate;overflow:clip}
 header{display:flex;align-items:center;gap:clamp(45px,5vw,110px);padding:clamp(25px,5.5svh,84px) var(--space) 0}
 .mark{width:clamp(46px,4.5vw,86px);height:auto;display:block}
 nav{display:flex;gap:clamp(25px,3.6vw,72px);align-items:center;font-size:clamp(14px,1.14vw,19px)}
-nav a{position:relative;padding:10px 0}
+nav a{position:relative;padding:10px 0;font:400 clamp(20px,1.48vw,27px)/1.15 var(--display);letter-spacing:-.025em}
 nav a:after{content:'';position:absolute;left:0;bottom:7px;right:0;border-bottom:1px solid;transform:scaleX(0);transform-origin:left;transition:transform .38s ease}
 nav a:hover:after{transform:none}
 .write{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font:italic 400 1em/1 var(--display);letter-spacing:-.03em}
 .write span{position:relative;padding-bottom:.2em;margin-right:1.16em}
 .write svg{position:absolute;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
-.pen-rule{left:-.04em;bottom:0;width:calc(100% + .5em);height:.16em}
-.pen-nib{left:calc(100% + .22em);bottom:.08em;width:.94em;height:.94em;transform-origin:10% 90%;transition:transform .35s ease}
+.pen-rule{left:-.04em;bottom:0;width:calc(100% + .36em);height:.16em}
+.pen-nib{left:calc(100% + .22em);bottom:-.015em;width:.94em;height:.94em;transform-origin:10% 90%;transition:transform .35s ease}
 .write:is(:hover,:focus-visible) .pen-nib{transform:translateY(-.06em) rotate(-6deg)}
-.invite{color:#000;font-size:clamp(22px,1.85vw,32px);padding-top:.13em}
-.invite svg{stroke-width:1.15px}
+.invite{color:#000;font-size:clamp(23px,1.88vw,33px);padding-top:.18em}
+.invite svg{stroke-width:1.22px}
 .heading{position:absolute;top:45%;transform:translateY(-46%);left:var(--space)}
 h1,h2{font:400 min(11.8vw,20svh)/.762 var(--display);letter-spacing:-.051em}
 h1{margin-left:-.033em}
 h1 span{display:block;margin-left:-.018em}
 .heading p{font:400 min(2.14vw,3.75svh)/1.1 var(--display);letter-spacing:-.022em;margin-top:min(3.6vw,6.1svh)}
-.homebase{position:absolute;bottom:4%;left:var(--space);color:#fff9eb;font-size:var(--small);text-shadow:0px 0px 8px #1f0f04}
+.homebase{
+  position:absolute;bottom:4%;left:var(--space);
+  font-size:clamp(15.4px,1.21vw,20.9px);
+  line-height:1.35;
+  font-weight:400;
+  letter-spacing:.01em;
+  color:#fff9eb;
+  isolation:isolate;
+  text-shadow:0 1px 3px #170b0599;
+}
+.homebase::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:-1.8em -4.8em;
+  background:radial-gradient(ellipse closest-side at center,#1b0a0190 12%,#1b0a0159 58%,transparent 100%);
+}
 .kicker{font-size:clamp(10.5px,.84vw,15px);letter-spacing:.17em;text-transform:uppercase;display:block;margin-bottom:clamp(20px,2vw,36px);font-weight:500}
 h2{font-size:clamp(51px,5.25vw,102px);line-height:.93;letter-spacing:-.042em;margin:0 0 .61em -.023em}
 h2 i{letter-spacing:-.045em}
@@ -56,7 +70,7 @@ h2 i{letter-spacing:-.045em}
 .comparison{position:relative;aspect-ratio:.8;overflow:hidden;background:#85654e;isolation:isolate}
 .before-view{position:absolute;inset:0;clip-path:inset(0 66% 0 0)}
 .comparison:after{content:"";position:absolute;inset:0 0 auto;height:24%;pointer-events:none;background:linear-gradient(#20160f80,transparent)}
-.side{position:absolute;top:5%;z-index:1;color:white;font:500 clamp(10px,.8vw,14px) Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em;text-shadow:0 1px 4px #261f18a8}
+.side{position:absolute;top:5%;z-index:1;color:white;font:500 clamp(10px,.8vw,14px) var(--sans);text-transform:uppercase;letter-spacing:.16em;text-shadow:0 1px 4px #261f18a8}
 .side.left{left:5%}
 .side.right{right:5%}
 .divider{position:absolute;inset:0 auto 0 0;width:2px;transform:translateX(-50%);background:#fff9ef;box-shadow:0 0 4px #2c160734;z-index:1}
@@ -72,38 +86,50 @@ h2 i{letter-spacing:-.045em}
 #projects button{display:flex;gap:1rem;width:100%;align-items:center;justify-content:space-between;border-top:1px solid #9c83684c;position:relative;font:400 clamp(25px,2.3vw,45px)/1.28 var(--display);letter-spacing:-.034em;text-align:left;transition:color .32s,padding .42s;padding:.35em 0;color:#776857}
 #projects{border-bottom:1px solid #9c83684c}
 #projects button:before{content:'';position:absolute;left:0;top:50%;width:.25em;height:.25em;border-radius:50%;background:#8b4a29;transition:transform .42s;transform:translateY(-50%) scale(0)}
-#projects button:is([aria-pressed=true],:hover){color:var(--ink);padding-left:.62em}
-#projects button:is([aria-pressed=true],:hover):before{transform:translateY(-50%)}
-#projects small{font:400 var(--small) Arial,sans-serif;letter-spacing:0}
+#projects button[aria-pressed=true]{color:var(--ink);padding-left:.62em}
+#projects button[aria-pressed=true]:before{transform:translateY(-50%)}
+#projects small{font:400 var(--small) var(--sans);letter-spacing:0}
 .action{display:inline-flex;align-items:center;gap:1.8em;font-size:clamp(14px,1.06vw,18px);line-height:1.4;border-bottom:1px solid;padding:.8em 0;white-space:nowrap}
 .action svg{width:2.1em;height:1em;transition:transform .4s}
 .action:hover svg{transform:translateX(4px)}
 .work h2{margin-bottom:.36em;font-size:clamp(36px,5.25vw,102px);text-wrap:balance}
 .work article p{max-width:46ch;margin-bottom:1.85em}
+/* The room list follows the comparison on phones. Keep the note with the list. */
+.work article .consultation{order:4;margin:1.65em 0 0;max-width:52ch}
+.consultation i{display:block;margin-bottom:.42em;font:italic 400 clamp(22px,1.82vw,32px)/1.15 var(--display);letter-spacing:-.02em;text-wrap:balance}
 .lisa{background:#d7c2a7;display:grid;grid-template-columns:48% auto;align-items:stretch}
-.lisa article{padding:8vw var(--space)}
+.lisa article{padding:clamp(64px,6vw,124px) var(--space);align-self:center}
 .lisa figure{min-height:56vw;overflow:hidden}
 .lisa .grain{opacity:.08}
 .lisa canvas{left:60%;width:40%;mask-image:linear-gradient(to right,transparent,black 60%)}
-article p{margin-bottom:1.14em;letter-spacing:-.017em;text-wrap:pretty}
-.lisa h2{font-size:clamp(47px,4.68vw,95px);text-wrap:balance}
-.signature{font-size:var(--small);margin:2em 0 1.5em;line-height:1.4}
-.signature span{display:block;font:italic clamp(32px,2.6vw,58px)/1.3 var(--display);letter-spacing:-.028em}
+article p{margin-bottom:1.14em;text-wrap:pretty}
+.lisa h2{font-size:clamp(47px,4.68vw,95px);text-wrap:balance;margin-bottom:.56em}
+.lisa h2 i{white-space:nowrap}
+.senses{font:400 min(1.86vw,35px)/1.28 var(--display);letter-spacing:-.023em;margin-bottom:1em;color:#362619}
+.senses span{display:block;text-wrap:balance}
+@media(min-width:761px){
+  /* Let the long daylight line extend slightly into the right margin. */
+  .senses{margin-right:-1vw}
+}
+.sign-off{margin-top:clamp(32px,2.9vw,62px);color:#55311e}
+.sign-off svg{display:block;width:clamp(197px,16vw,298px);max-width:100%;margin-left:-.32em}
+.sign-off span{display:block;color:var(--ink);font-size:clamp(13px,.96vw,16px);line-height:1.35;margin-top:.68em}
 .sundown{display:grid;grid-template-columns:100%;color:#fff3e2;background:#0f0906;overflow-anchor:none}
 .room,.letter{grid-area:1/1}
 .room{position:sticky;top:0;align-self:start;height:100svh;isolation:isolate}
 .letter{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(72px,7vw,160px) var(--space) 0;pointer-events:none;position:relative}
 .letter article,.letter footer{pointer-events:auto}
 .sundown article{width:min(39vw,810px)}
-.sundown h2{font-size:clamp(58px,6vw,120px)}
+.sundown h2{font-size:clamp(58px,6vw,120px);margin-bottom:.52em}
+.letter article p{margin-bottom:1em;max-width:49ch}
 .sundown .veil{background:linear-gradient(90deg,#120b08db,#120b08aa 34%,transparent 66%),linear-gradient(0deg,#0b0704a6,transparent 20%)}
 .sundown .lit{opacity:0}
 #lamp{position:absolute;inset:12% 10% auto auto;width:30%;height:57%;z-index:1;cursor:pointer}
-.lisa .signature{margin-bottom:0}
+
 footer{font-size:var(--small);display:flex;gap:3em;padding:5vw 0 2.8vw;align-items:center}
 footer span:last-child{margin-left:auto}
 footer .mark{width:44px}
-#begin{margin-top:.5em;padding:.12em 0 .3em;font-size:clamp(40px,3.7vw,74px)}
+#begin{margin-top:.35em;padding:.12em 0 .3em;font-size:clamp(40px,3.7vw,74px)}
 #begin svg{color:#e3a96b;stroke-width:1.5px}
 dialog{width:min(515px,92vw);max-height:92dvh;overscroll-behavior:contain;padding:clamp(30px,4vw,57px);background:#f2ebdd;border:none;color:var(--ink)}
 dialog::backdrop{background:rgba(23,16,10,.65);backdrop-filter:blur(7px)}
@@ -117,23 +143,30 @@ html:has(dialog[open]){overflow:hidden}
 dialog h2{padding-right:18px}
 @media(max-height:660px){dialog{padding:25px}dialog label{margin:1em 0}dialog h2{font-size:40px}}
 @media(max-width:1100px){
+  .lisa article{padding-inline:5vw;padding-block:6vw}
+  .lisa h2{font-size:clamp(38px,4.6vw,50px)}
+  .senses{font-size:max(16px,2.05vw)}
+  .sign-off svg{width:184px}
 header,nav{gap:2.4vw}
 }
 /* Keep the invitation clear of the leftmost olive sprig. */
 @media(min-width:761px) and (max-width:880px),(max-width:760px) and (orientation:landscape){
 header,nav{gap:1.8vw}
 header .mark{width:5vw}
-.invite{font-size:20px}
+nav a{font-size:18px}
+.invite{font-size:21px}
 }
 @media(max-width:715px) and (orientation:landscape){
-nav{font-size:13px}
+nav a{font-size:16px}
+.senses{font-size:21px}
+.senses span{display:inline}
 .invite{font-size:18px}
 }
 @media(max-aspect-ratio: 13/10) and (min-width:761px){
 #home{height:80vw}
 .heading p{font-size:2.6vw}
 .work{grid-template-columns:48% 48%;gap:4%}
-.lisa article{padding:7vw 5vw}
+.lisa article{padding-inline:5vw}
 .sundown article{width:43vw}
 .sundown .scenery{left:0;width:100%}.sundown .veil{background:linear-gradient(90deg,#120b08f2,#120b08d8 34%,#120b08bd 52%,transparent 77%),linear-gradient(0deg,#0b0704a6,transparent 20%)}
 }
@@ -141,14 +174,15 @@ nav{font-size:13px}
 :root{--space:8.4vw}
 #home{max-height:none;min-height:max(535px,167vw);container-type:size}
 header{justify-content:space-between;padding-top:4svh;gap:1em}
-nav{font-size:min(15px,4vw);gap:5vw}
-.invite{font-size:min(6vw,25px)}
+nav{gap:min(4.7vw,27px)}
+nav a{font-size:min(4.85vw,22px)}
+.invite{font-size:min(5.9vw,25px)}
 #begin{font-size:clamp(38px,10.6vw,52px);margin-top:.35em}
 .mark{width:45px}
 .heading{top:clamp(12%,calc(34cqh - 42vw),15%);left:0;width:100%;text-align:center;transform:none}
 h1{font-size:min(23vw,10.5cqh);line-height:.75}
 .heading p{font-size:min(5.8vw,2.85cqh);margin-top:3.5cqh}
-.homebase{bottom:2%;font-size:clamp(11px,3.1vw,15px);text-shadow:0 1px 4px #190b04}
+.homebase{font-size:clamp(13.2px,3.872vw,17.6px);bottom:2.1%}
 @container (min-aspect-ratio: 1/2){
  header{padding-top:2.6cqh}
  .heading{top:13.5%;isolation:isolate}
@@ -174,21 +208,37 @@ h1{font-size:min(23vw,10.5cqh);line-height:.75}
 #projects small{font-size:12px}
 .lisa{padding:0;gap:0}
 .lisa figure{height:120vw;min-height:auto}
-.lisa article{padding:65px var(--space) 78px}
-.lisa h2,h2{font-size:clamp(47px,12vw,70px)}
+h2{font-size:clamp(47px,12vw,70px)}
+.work article .consultation{margin:-12px 0 0}
+  .lisa article{padding:55px var(--space) 65px}
+  .lisa h2{font-size:clamp(40px,11.6vw,67px);margin-bottom:.68em}
+  .senses{font-size:clamp(23px,5.9vw,30px);line-height:1.21}
+  .senses span{display:inline}
+  .sign-off svg{width:min(51vw,218px)}
+  .sign-off{margin-top:32px}
 .room{height:112.25vw;top:-12vw}
-.letter{margin-top:112.25vw;padding-top:0;background:linear-gradient(180deg,#120904ac,#100903c4);text-shadow:0 1px 4px #15090451}
-.letter:before{content:"";position:absolute;bottom:100%;left:0;width:100%;height:25vw;background:linear-gradient(transparent,#120904ac)}
+.letter{margin-top:112.25vw;padding-top:0;background:#0f0906;text-shadow:0 1px 4px #15090451}
+.letter::before{content:"";position:absolute;bottom:100%;left:0;width:100%;height:33vw;background:linear-gradient(transparent,#0f090630 22%,#0f0906d9 74%,#0f0906 98%)}
+.letter article p{max-width:100%}
 .sundown .scene{width:184%;left:-84%}
 .sundown .veil{background:linear-gradient(0deg,#0f0906 1%,transparent 25%)}
 #lamp{top:13vw;width:53vw;right:24%;height:76vw}
 .sundown article{width:100%;position:relative;padding-top:4vw}
 .sundown h2{font-size:clamp(42px,13.5vw,80px)}
-footer{padding:73px 0 60px;gap:1.6em}
+footer{padding:60px 0;gap:1.6em}
 footer a:first-child{display:none}
 }
-@media(max-height:540px) and (orientation:landscape){#home{min-height:390px}.homebase{bottom:1.5%}header{padding-top:18px}.heading p{font-size:19px}.work{grid-template-columns:1fr 1fr;gap:25px}.sundown article{width:48vw}.lisa article{padding:6vw 4vw}}
-@media(max-width:345px){.homebase{font-size:10px}#projects button{font-size:23px}#projects small{font-size:11px}}
+@media(max-height:540px) and (orientation:landscape){#home{min-height:390px}.homebase{bottom:1.5%}header{padding-top:18px}.heading p{font-size:19px}.work{grid-template-columns:1fr 1fr;gap:25px}.sundown article{width:48vw}.lisa article{padding:6vw 5vw}}
+@media(max-width:715px) and (orientation:landscape){.homebase{font-size:14.3px}}
+@media(max-height:700px) and (orientation:portrait){
+  .letter footer{padding-block:38px}
+}
+@media(max-width:620px) and (orientation:landscape){
+  header{padding-left:4.2vw;gap:1.5vw}
+  nav{gap:1.55vw}
+  .invite{font-size:17px}
+}
+@media(max-width:345px){#projects button{font-size:23px}#projects small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:after,*:before{transition:none!important}}
 </style>
 </head>
@@ -210,10 +260,10 @@ footer a:first-child{display:none}
 <section id="home">
 <div class="scenery" aria-hidden="true"><div class="scene"><img alt=""><canvas></canvas></div><div class="veil"></div><div class="grain"></div></div>
 <header><a href="#home" aria-label="Studio Macaya"><svg class="mark" viewBox="0 0 70 54"><use href="#mark"/></svg></a>
-<nav><a href="#work">Work</a><a href="#lisa">Lisa</a>
+<nav><a href="#work">Work</a><a href="#lisa">About</a>
 <button type="button" class="invite write" aria-haspopup="dialog" aria-controls="inquiry">
 <span>Write to Lisa<svg class="pen-rule" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true"><use href="#ink"/></svg>
-<svg class="pen-nib" viewBox="0 0 40 40" aria-hidden="true"><use href="#nib"/></svg></span>
+<svg class="pen-nib" viewBox="0 0 40 40" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M4 36Q8 21 19 14L23 12 30 5M4 36Q20 31 26 21L28 17 35 10M23 12 28 17M4 36 15 25"/></svg></span>
 </button>
 </nav></header>
 <div class="heading"><h1>Studio <span>Macaya</span></h1><p>The spaces we inhabit<br>shape who we <i>become.</i></p></div>
@@ -223,6 +273,8 @@ footer a:first-child{display:none}
 <article><span class="kicker">Selected work</span><h2>What <i>draws you in?</i></h2>
 <p>Perhaps it’s the way the light falls across the floor. The curve of a chair. A color you hadn’t realized you loved.</p>
 <div id="projects"></div>
+<p class="consultation"><i>Sometimes all you need is a second pair of eyes.</i>
+We can spend a single consultation on one room, or work together through an entire remodel.</p>
 </article>
 <figure class="gallery">
 <div class="comparison">
@@ -240,11 +292,27 @@ footer a:first-child{display:none}
 <!-- AI portrait adaptation based on Chelsea Grimmius's photograph of Lisa Macaya for Apartment Therapy.
      https://www.apartmenttherapy.com/rv-cabin-hybrid-tour-photos-36973039 -->
 <figure><div class="scene"><img data-src="/light/lisa.webp" width="1122" height="1402" alt="Lisa Macaya seated beside a worn wooden table in afternoon light"><!-- portrait effect --></div><div class="grain"></div></figure>
-<article><span class="kicker">Lisa Macaya</span><h2>What a photograph <i>can't tell you.</i></h2>
-<p>The weight of a brass handle in your hand. The coolness of stone under bare feet. The way light moves through a room. The way a wooden table softens at the edges after years of use. Even the sound of a room when you walk into it.</p>
-<p>I believe materials have a soul. Wood, stone, clay, metal. Each has its own character, and each becomes more interesting with age.</p>
-<p>These are the things that make a space feel right, even when you can't quite explain why.</p>
-<div class="signature"><span>Lisa Macaya</span>Founder and Creative Director</div>
+<article>
+  <h2>What a photograph <i>can't tell you.</i></h2>
+  <p class="senses"><span>The weight of a brass handle in your hand.</span>
+    <span>The coolness of stone under bare feet.</span>
+    <span>The way light moves through a room as the day goes by.</span></p>
+  <p>Even the sound of a room when you walk into it.</p>
+  <p>A photograph can show beauty, but it can’t tell you why you want to pull up a chair and stay.</p>
+  <p>I’d love to hear about the little things that already give your home its soul. The things you wouldn’t dream of changing.</p>
+  <p>That’s where we’ll start.</p>
+  <div class="sign-off"><svg role="img" aria-label="Lisa Macaya" viewBox="0 0 334 83" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Temporary sign-off, to be replaced with Lisa's actual handwriting. -->
+  <g transform="translate(1 5) rotate(-2 167 38)">
+    <path d="M11 39C43 28 49 -3 37 7C26 16 24 55 8 53C-1 51 8 39 26 45S48 56 56 45M61 29C55 39 48 54 61 47Q72 40 78 28C71 32 83 44 74 49C69 51 67 47 73 45Q79 43 87 38M106 34C105 25 94 30 88 41S92 54 107 32C97 49 101 55 126 38"/>
+    <path d="M65 20l1.5 -2.3" stroke-width="2.8"/>
+    <path d="M127 32C135 25 147 12 154 9C156 8 155 14 150 24L135 55C149 34 168 7 172 10C175 13 162 36 160 45C171 29 184 13 193 9C191 16 164 62 184 52L202 38"/>
+    <path d="M218 34C217 26 206 31 201 41C194 55 205 50 219 32C210 52 214 50 225 43M241 33C243 24 229 31 226 42S237 51 250 38"/>
+    <path d="M265 34C261 24 247 36 246 46C245 56 260 39 266 31C256 51 266 48 279 33C267 56 283 47 295 31C287 45 270 76 260 76C249 75 275 56 301 39"/>
+    <path d="M316 34C311 23 295 43 300 48C303 51 313 37 317 31C307 51 317 47 330 39"/>
+  </g>
+</svg>
+<span>Founder &amp; Creative Director</span></div>
 </article>
 </section>
 <section class="sundown" id="contact">
@@ -254,16 +322,17 @@ footer a:first-child{display:none}
 </div>
 <div class="letter">
 <article>
-<span class="kicker">Contact</span>
 <h2>You know what<br>you <i>love.</i></h2>
-<p>Bringing it together in your own home is the difficult part. Lisa Macaya helps you see what to keep, what to change, and how the room can work for the way you live.</p>
-<p>Whether you're planning a complete remodel or simply wondering why a room doesn't feel right, you don't need to have it all figured out before we talk.</p>
+<p>Sometimes the hardest part is bringing it all together in your own home.</p>
+<p>I’ll help you see what to keep, what to change, and how to make the room work for the way you live.</p>
+<p>Maybe you’re planning a complete remodel. Maybe you’re just wondering why a room doesn’t feel quite right.</p>
+<p>You don’t need to have it all figured out before we talk.</p>
 <button type="button" id="begin" class="write" aria-haspopup="dialog" aria-controls="inquiry">
 <span>Write to Lisa<svg class="pen-rule" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true"><use href="#ink"/></svg>
 <svg class="pen-nib" viewBox="0 0 40 40" aria-hidden="true"><use href="#nib"/></svg></span>
 </button>
 </article>
-<footer><a href="#home" aria-label="Studio Macaya"><svg class="mark" viewBox="0 0 70 54"><use href="#mark"/></svg></a><span>© 2026 Studio Macaya</span><span>matter - design - form</span></footer>
+<footer><a href="#home" aria-label="Studio Macaya"><svg class="mark" viewBox="0 0 70 54"><use href="#mark"/></svg></a><span>© 2026 Studio Macaya</span><span>Website by GollyLabs</span></footer>
 </div>
 </section>
 </main>
@@ -283,6 +352,10 @@ function loadImage(img, url) {
 }
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], {min,max,floor,sin,cos,PI}=Math, clamp=t=>min(1,max(0,t));
 const phone=matchMedia('(orientation:portrait) and (max-width:760px)');
+function fade(p, from, to) {
+ const u = clamp((p - from) / (to - from))
+ return u * u * (3 - 2 * u)
+}
 // Align the photo, lens and animated shade with a single proportional crop.
 function heroAnchor(mobile){return mobile ? .86 : .6}
 function heroCrop(image,w,h,mobile){
@@ -342,7 +415,7 @@ function displaySplit(){
  const x=percent*splitWidth/100;
  beforeView.style.clipPath='inset(0 '+(100-percent)+'% 0 0)';
  divider.style.transform='translate3d('+(x-1)+'px,0,0)';
- grip.style.transform='translate3d('+(max(24,min(splitWidth-24,x))-22)+'px,-50%,0)';
+ grip.style.transform='translate3d('+(max(30,min(splitWidth-30,x))-22)+'px,-50%,0)';
  slider.setAttribute('aria-valuetext',percent+'% before, '+(100-percent)+'% after');
  labels.forEach((label,i)=>{
   const space=i?100-percent:percent;
@@ -423,7 +496,6 @@ const projects=rooms.map(([title,subtitle],i)=>{
   choose(i,true);
   if(gallery.getBoundingClientRect().bottom<gallery.offsetHeight*.56)gallery.scrollIntoView({block:'start'});
  };
- btn.onpointerenter=e=>{if(e.pointerType==='mouse')choose(i,true)};
  return {before,after,btn};
 });
 function loadRoom(index,priority){
@@ -449,6 +521,23 @@ function choose(idx,user=false){
  displaySplit();
 }
 choose(0);
+// WebKit also emits pointermove during a wheel scroll. Check coordinates in
+// the viewport, including when the pointer last moved outside the list.
+const roomList = document.getElementById('projects')
+const hoverMouse = matchMedia('(hover:hover) and (pointer:fine)')
+let pointerX, pointerY
+document.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || !hoverMouse.matches) return
+  if (pointerX === event.clientX && pointerY === event.clientY) return
+  pointerX = event.clientX
+  pointerY = event.clientY
+  if (event.buttons || !roomList.contains(event.target)) return
+  const button = event.target.closest('button')
+  if (!button) return
+  const index = [...roomList.children].indexOf(button)
+  if (index !== active) choose(index, true)
+}, {passive:true})
+
 const landing=document.getElementById(location.hash.slice(1));
 const direct=landing?.matches('main>section:not(#home)');
 const scenes=$$('.scene').map((el,i)=>{
@@ -667,12 +756,13 @@ function draw(now){
   syncGallery(gb);
   prepareSections(bounds,gb);
  }
+ /* lamp start */
  if(!manual){
   const room=bounds[2], entered=innerHeight-room.top;
   if(!lightOn&&entered>=.68*min(room.height,innerHeight))setLamp(true);
   else if(lightOn&&entered<.15*min(room.height,innerHeight))setLamp(false);
  }
-/* lamp start */ glow=paused?+lightOn:glow+(+lightOn-glow)*(1-Math.exp(-dt*2.16));
+ glow=paused?+lightOn:glow+(+lightOn-glow)*(1-Math.exp(-dt*2.16));
  lit.style.opacity=(glow*(.969+.021*sin(t*.467)+.008*cos(t*.973))).toFixed(4);/* lamp end */
  let needsFrame=false;
  for(const s of scenes){

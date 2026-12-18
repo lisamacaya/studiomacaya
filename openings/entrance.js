@@ -6,6 +6,7 @@ const { el, base, shade } = scenes[0]
 // the full photograph and its shadow load behind the opaque opening.
 const lensLink = [...document.querySelectorAll('[data-lens]')].find(link => matchMedia(link.media).matches)
 const source = lensLink ? new Image() : base
+if (lensLink && !shade) scenes[0].preview = source
 if (lensLink) source.src = lensLink.dataset.src
 scenes[0].covered = !!lensLink
 const overlay = document.createElement('canvas')
@@ -31,16 +32,14 @@ function finish() {
   locationLine.style.removeProperty('opacity')
 }
 
-function fade(p, from, to) {
-  const u = clamp((p - from) / (to - from))
-  return u * u * (3 - 2 * u)
-}
+// Keep the original early handoff on the comparison pages.
+const leftOpening = () => shade ? scrollY > 4 : bounds?.[0]?.bottom <= 0
 
 function render(now) {
   if (finished) return
   start ??= now
   const progress = (now - start) / duration
-  if (progress >= 1 || paused || window.scrollY > 4) return finish()
+  if (progress >= 1 || paused || leftOpening()) return finish()
   if (scenes[0].covered && progress >= .30) {
     scenes[0].covered = false
     frame()
@@ -57,7 +56,7 @@ function render(now) {
 }
 
 const timeout = setTimeout(finish, 7000)
-window.addEventListener('scroll', () => { if (scrollY > 4) finish() }, options)
+window.addEventListener('scroll', () => { if (leftOpening()) finish() }, options)
 window.addEventListener('pagehide', finish, options)
 document.addEventListener('visibilitychange', () => { if (document.hidden) finish() }, options)
 document.addEventListener('focusin', finish, options)
@@ -65,7 +64,7 @@ quiet.addEventListener('change', finish, options)
 window.addEventListener('resize', () => { if (size && size !== el.offsetWidth) finish() }, options)
 const ready = lensLink ? source.decode() : Promise.all([base.decode(), shade?.decode()])
 Promise.all([ready, document.fonts.ready]).then(() => {
-  if (finished || !ctx || document.hidden || paused || scrollY > 4) return finish()
+  if (finished || !ctx || document.hidden || paused || leftOpening()) return finish()
   if (lensLink && !base.naturalWidth) {
     el.style.background = `url("${source.src}") 50% ${100 * heroAnchor(phone.matches)}% / cover no-repeat`
     base.addEventListener('load', () => el.style.removeProperty('background'), { once: true })

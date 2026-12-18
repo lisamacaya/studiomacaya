@@ -72,7 +72,7 @@ page = page.replace(/"before\/([a-z-]+)\.webp"/g, (_, name) =>
   JSON.stringify(publish(name, `public/light/before/${name}.webp`)))
 replace('/light-plates/grain.png', publish('grain', 'openings/media/grain.png'))
 const mobile = '(orientation:portrait) and (max-width:760px)'
-const fonts = ['regular', 'italic'].map(name => {
+const fonts = ['regular', 'italic', 'hanken'].map(name => {
   const url = publish(name, `openings/media/${name}.woff2`)
   replace(`/light-plates/${name}.woff2`, url)
   return `<link rel="preload" as="font" href="${url}" type="font/woff2" crossorigin>`
@@ -87,7 +87,8 @@ function lensLinks(prefix) {
     return `<link as="image" data-lens fetchpriority="high" data-src="${src}" media="${i?'':'not all and '}${mobile}">`
   }).join('\n')
 }
-replace('<style>', fonts.join('\n') + `
+// Vite timestamps font URLs in development. Preload only the immutable build URLs.
+replace('<style>', (out === 'dist' ? fonts.join('\n') : '') + `
 <!-- preload -->
 <script>
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
@@ -95,8 +96,8 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
   document.documentElement.classList.add('arriving')
   for (const link of document.querySelectorAll('link[as="image"][data-src]')) {
     if (!matchMedia(link.media).matches) continue
-    link.rel = 'preload'
     link.href = link.dataset.src
+    link.rel = 'preload'
   }
 }
 </script>
@@ -104,7 +105,8 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
 ` + read('entrance.css'))
 replace('setPause(paused);fit();', 'setPause(paused);fit();\n/* entrance */')
 const runner = read('entrance.js')
-const rooms = read('rooms.js').replace('export default ', '')
+const inlineScript = file => read(file).replace('export default ', '')
+const rooms = inlineScript('rooms.js')
 const leaves = publish('leaves', 'openings/media/leaves.avif', 'openings/media/leaves.webp')
 const portraitStyle = read('portrait.css').replaceAll('/light/leaves.avif', leaves)
   .replaceAll('/light/leaves.webp', leaves.replace('.avif', '.webp'))
@@ -113,11 +115,11 @@ if (!lamp || !page.includes('/* room setup */')) throw new Error('Missing room a
 for (const [key, name, duration, tone] of variants) {
   const dir = join(out, 'light-' + key)
   mkdirSync(dir, { recursive: true })
-  const effect = read(key + '.js').replace('export default ', '')
-  const script = `;(() => {\nconst duration = ${duration}\n${effect}\n${runner}\n})()`
-  const study = page.replace('/* entrance */', () => script)
-    .replace('<html lang="en">', `<html lang="en" data-opening="${key}" style="--tone:${tone}">`)
+  const effect = inlineScript(key + '.js')
+  const entrance = code => `;(() => {\nconst duration = ${duration}\n${code}\n${runner}\n})()`
+  const study = page.replace('<html lang="en">', `<html lang="en" data-opening="${key}" style="--tone:${tone}">`)
   const preview = study
+    .replace('/* entrance */', () => entrance(effect))
     .replace('/* image paths */{}', JSON.stringify(images))
     .replace('<!-- preload -->', key === 'focus' ? lensLinks('') : preload.join('\n'))
     .replace('<!-- portrait effect -->', '<canvas aria-hidden="true"></canvas>')
@@ -133,8 +135,10 @@ for (const [key, name, duration, tone] of variants) {
       .replace('<!-- preload -->', lensLinks('olive-'))
       .replace('</style>', () => portraitStyle + '</style>')
       .replace('<!-- portrait effect -->', '<div class="wall still" aria-hidden="true" hidden><div class="bough"><div class="sprig"></div></div></div>')
-      .replace('/* room setup */', () => rooms + '\n')
-      .replace(lamp[0], ' updateRooms(bounds[1], bounds[2], dt)')
+      // Share the same optical effect between the first entrance and return trips.
+      .replace('/* room setup */', () => [rooms, effect, inlineScript('return.js'), ''].join('\n'))
+      .replace('/* entrance */', () => entrance(''))
+      .replace(lamp[0], ' updateRooms(bounds[1], bounds[2])')
     const draft = render(primary)
     mkdirSync(join(out, 'light'), { recursive: true })
     writeFileSync(join(out, 'light/index.html'), draft)

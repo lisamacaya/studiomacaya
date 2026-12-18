@@ -1,8 +1,6 @@
 // Focus the picture and its moving shadows together, leaving the copy still.
 const portrait = scenes[1]
 const wall = portrait.el.querySelector('.wall')
-let portraitFocus
-let portraitSeen = false
 // One sprite contains the bare wall and all three shadows. A missing
 // sprite leaves the original portrait intact.
 portrait.base.addEventListener('load', () => { wall.hidden = false })
@@ -35,36 +33,111 @@ function easeLight(x) {
   return u * u * (3 - 2 * u)
 }
 
-export default function updateRooms(bounds, roomBounds, dt) {
-  wall.classList.toggle('still', paused || !isVisible(bounds))
-  if (portrait.loaded && !portraitFocus) {
-    portraitFocus = portrait.el.animate([
-      { filter: 'blur(clamp(4px, .5vw, 7px)) brightness(1.1)', opacity: .76 },
-      { filter: 'blur(0px) brightness(1)', opacity: 1 }
-    ], { duration: 1650, easing: 'cubic-bezier(.35,0,.2,1)' })
-    portraitFocus.pause()
-  }
-  if (paused && portraitFocus) {
-    portraitSeen = true
-    if (portraitFocus.playState !== 'finished') portraitFocus.finish()
-  } else if (!portraitSeen && portrait.base.naturalWidth && isVisible(bounds)) {
-    const entered = innerHeight - bounds.top
-    if (entered >= .3 * Math.min(bounds.height, innerHeight)) {
-      portraitSeen = true
-      portraitFocus.play()
+// Each scene has its own playhead. Scroll sets a destination, never a frame.
+// A short acceleration ramp lets a reversal keep its position and velocity.
+function travel(initial, forward, backward) {
+  let position = initial
+  let velocity = 0
+  let speed = 0
+  let previous = 0
+  let running = false
+  const ramp = .095
+  return function move(on, visible, now, duration) {
+    const target = Number(on)
+    if (paused) {
+      position = target
+      velocity = 0
+    } else if (running) {
+      // Integrate the previous speed first. This also accounts for time spent
+      // offscreen when the page's existing animation loop goes to sleep.
+      const seconds = (now - previous) / 1000
+      const remaining = Math.exp(-seconds / ramp)
+      position = clamp(position + speed * seconds + (velocity - speed) * ramp * (1 - remaining))
+      velocity = position === 0 || position === 1 ? 0 : speed + (velocity - speed) * remaining
     }
+    previous = now
+    running = position !== target
+    speed = (on ? 1 : -1) / ((duration || (on ? forward : backward)) - ramp)
+    if (running && visible) frame()
+    return position
   }
+}
 
-  // One continuous position also lets a click reverse a fade in progress.
-  if (!lightOn && dimmer === 0) return
+const focusTime = 1.5, lampTime = 1.85
+const portraitTravel = travel(0, focusTime, 1.2)
+let lastFocus = null
+function lisaFocus(clear, visible, now, pace) {
+  const position = portraitTravel(paused || clear, visible, now,
+    clear ? focusTime - pace * .97 : 0)
+  if (!portrait.loaded || (visible ? position === lastFocus : lastFocus === null)) return
+  if (!visible || position === 1) {
+    portrait.el.style.removeProperty('filter')
+    portrait.el.style.removeProperty('opacity')
+    lastFocus = visible ? 1 : null
+    return
+  }
+  lastFocus = position
+  const soft = 1 - easeLight(position)
+  portrait.el.style.filter = 'blur(' + (6 * soft).toFixed(2) + 'px) brightness(' + (1 + .1 * soft).toFixed(4) + ')'
+  portrait.el.style.opacity = String(1 - .24 * soft)
+}
+
+const lampFade = travel(0, lampTime, 1.15)
+let homeClear = !direct
+let lisaClear = false
+
+// Smooth the velocity of a downward scroll in screens per second. Let it
+// decay between gestures and ignore jumps to anchor links and resize events.
+let lastScroll = scrollY, lastHeight = innerHeight, lastSample = 0, pace = 0
+function approachSpeed(now) {
+  const elapsed = (now - lastSample) / 1000
+  const distance = (scrollY - lastScroll) / innerHeight
+  if (paused || elapsed > .2 || distance < 0 || distance > .4 || lastHeight !== innerHeight) {
+    pace = 0
+  } else if (elapsed > 0) {
+    const target = easeLight((distance / elapsed - .6) / .45)
+    pace += (target - pace) * (1 - Math.exp(-elapsed / (target > pace ? .09 : .32)))
+  }
+  lastSample = now
+  lastScroll = scrollY
+  lastHeight = innerHeight
+  return pace
+}
+
+export default function updateRooms(picture, roomBounds) {
+  const now = performance.now()
+  const speed = approachSpeed(now)
+  const home = bounds[0]
+  const homeVisible = isVisible(home)
+  const portraitVisible = isVisible(picture)
+  const roomVisible = isVisible(roomBounds)
+  wall.classList.toggle('still', paused || !portraitVisible)
+
+  // Separate the two thresholds a little so tiny scroll movements do not
+  // repeatedly retrigger a transition. Keep Lisa clear below her section.
+  const homeShare = home.bottom / min(home.height, innerHeight)
+  const lisaShare = (innerHeight - picture.top) / min(picture.height, innerHeight)
+  const roomShare = (innerHeight - roomBounds.top) / min(roomBounds.height, innerHeight)
+  if (homeShare >= .64) homeClear = true
+  else if (homeShare <= .54) homeClear = false
+  if (lisaShare >= .50 - speed * .06) lisaClear = true
+  else if (lisaShare <= .42) lisaClear = false
+
+  homeFocus(homeClear, homeVisible, now)
+  // A direct visit to Contact skips the portrait download. Still let its
+  // focus settle so she is already sharp when returning from below.
+  lisaFocus(lisaClear && (lisaShare >= 1 || !!portrait.base.naturalWidth), portraitVisible, now, speed)
+
+  // Respect a tap for this visit. Let the next approach light the lamp again.
+  if (roomShare <= 0) manual = false
+  if (!manual) {
+    if (!lightOn && roomShare >= .68 - speed * .1) setLamp(true)
+    else if (lightOn && roomShare <= .56) setLamp(false)
+  }
   if (!lit.naturalWidth || !scenes[2].base.naturalWidth) return
-  const target = Number(lightOn)
-  if (!isVisible(roomBounds) && dimmer === target) return
-  const step = dt / (manual ? .72 : 1.85)
-  if (paused) dimmer = target
-  else if (lightOn) dimmer = Math.min(1, dimmer + step)
-  else dimmer = Math.max(0, dimmer - step)
-  if (dimmer !== target) frame()
+  const prior = dimmer
+  dimmer = lampFade(lightOn, roomVisible, now, manual ? .72 : lightOn ? lampTime - speed * 1.25 : 0)
+  if (prior === dimmer && (!roomVisible || !dimmer)) return
 
   glow = easeLight((dimmer - .12) / .88)
   const direct = easeLight(dimmer / .68)
